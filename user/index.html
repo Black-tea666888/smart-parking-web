@@ -662,10 +662,17 @@ function staysFromEvents(list){
   return out.filter(ms => ms > 60000 && ms < 6 * 3600000);
 }
 const mins = ms => Math.max(1, Math.round(ms / 60000));
-// 哪一格最快空出：只用「看到停入時間」的格子
+// 這格目前狀態從什麼時候開始：開頁後看到變化就用那時間；否則用事件紀錄裡最後一筆（狀態要一致）；都沒有回傳 null
+function knownSince(k){
+  if (S.seen[k]) return S.spots[k].since;
+  const e = S.lastEv && S.lastEv[k];
+  return e && e.ts > Date.now() - 30 * 86400000 && parseOcc(e.occ) === S.spots[k].occ ? Math.min(e.ts, Date.now()) : null;   // 時間怪的紀錄不採用
+}
+const when = t => new Date(t).toDateString() === new Date().toDateString() ? hms(t) : `${new Date(t).getMonth() + 1}/${new Date(t).getDate()} ${hm(t)}`;
+// 哪一格最快空出：只用知道停入時間的格子（開頁後看到，或事件紀錄有）
 function nextFree(){
   if (!S.avgStay) return null;
-  const ts = KEYS.filter(k => status(k) === "taken" && S.seen[k]).map(k => S.spots[k].since + S.avgStay);
+  const ts = KEYS.filter(k => status(k) === "taken" && knownSince(k)).map(k => knownSince(k) + S.avgStay);
   return ts.length ? Math.min(...ts) : null;
 }
 function applyParking(val){
@@ -889,7 +896,8 @@ function fillSheet(){
   $("sId").textContent = label(k);
   $("sState").textContent = word[s];
   $("sZone").textContent = isIn(k) ? "室內，有雨棚" : "室外，露天";
-  $("sSince").textContent = hms(S.spots[k].since);
+  const ks = knownSince(k);
+  $("sSince").textContent = ks ? when(ks) : hms(S.spots[k].since);
   const mine = S.mine && S.mine.key === k;
   $("sPark").textContent = mine ? "清除記錄" : "我停在這格";
   $("sPark").disabled = s === "off";
@@ -897,7 +905,7 @@ function fillSheet(){
   const est = s === "taken" && S.avgStay;
   $("sEstRow").hidden = !est;
   if (est) {
-    if (S.seen[k]) { const t = S.spots[k].since + S.avgStay; $("sEstK").textContent = "預計空出"; $("sEst").textContent = t > Date.now() ? `約 ${hm(t)}（平均停 ${mins(S.avgStay)} 分）` : `隨時可能離開（已停 ${since(S.spots[k].since)}）`; }
+    if (ks) { const t = ks + S.avgStay; $("sEstK").textContent = "預計空出"; $("sEst").textContent = t > Date.now() ? `約 ${hm(t)}（平均停 ${mins(S.avgStay)} 分）` : `隨時可能離開（已停 ${since(ks)}）`; }
     else { $("sEstK").textContent = "平均停車"; $("sEst").textContent = `約 ${mins(S.avgStay)} 分鐘`; }
   }
   const lg = S.log[k];

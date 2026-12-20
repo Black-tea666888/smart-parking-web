@@ -419,6 +419,7 @@ function closeModal(v) {
 $('modal-ok').addEventListener('click', () => closeModal(true));
 $('modal-cancel').addEventListener('click', () => closeModal(false));
 $('modal-bg').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal-bg').classList.contains('hidden')) closeModal(false); });
 function toast(msg, type = 'info') {
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
