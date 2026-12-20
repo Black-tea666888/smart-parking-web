@@ -2179,7 +2179,7 @@ setInterval(() => {
     const next = S.changeTimes[k].length >= 5;
     if (next !== S.unstable[k]) { S.unstable[k] = next; changed = true; }
   });
-  if (changed) { renderSpots(); renderAlerts(); }
+  if (changed) { renderSpots(); renderMap(); renderAlerts(); }
 }, 2000);
 
 /* ── Log filters ────────────────────────────────────────────────── */
