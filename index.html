@@ -1405,6 +1405,9 @@ const auth = getAuth(app);
 const INDOOR  = ['indoor1','indoor2','indoor3','indoor4'];
 const OUTDOOR = ['outdoor1','outdoor2','outdoor3','outdoor4'];
 const ALL     = [...INDOOR, ...OUTDOOR];
+// 事件裡的車位名稱一律用 key 算（ESP32 寫的事件可能沒有 label），並在放進 HTML 前跳脫
+const evLabel = v => ALL.includes(v.key) ? label(v.key) : String(v.label ?? v.key ?? '?');
+const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const label   = k => (k.startsWith('indoor') ? 'I' : 'O') + k.slice(-1);
 
 const S = {
@@ -1675,7 +1678,7 @@ function showSession(user) {
     document.getElementById('top-live-dot').style.display = '';
     if (!maintUnsub) maintUnsub = onValue(query(ref(db, 'maintLog'), orderByChild('ts'), startAt(Date.now() - KEEP_MS)), snap => {
       const items = [];
-      snap.forEach(child => { const v = child.val(); items.push({ ts: v.ts, key: v.key, label: v.label, maint: true, on: !!v.on }); });
+      snap.forEach(child => { const v = child.val(); items.push({ ts: v.ts, key: v.key, label: evLabel(v), maint: true, on: !!v.on }); });
       S.maintLog = items.reverse();
       renderLog();
     }, err => console.error('maintLog', err));
@@ -2115,7 +2118,7 @@ function subscribeEvents() {
     const items = [];
     snap.forEach(child => {
       const v = child.val();
-      items.push({ ts: v.ts, key: v.key, label: v.label, occ: !!v.occ, prev: !!v.prev });
+      items.push({ ts: v.ts, key: v.key, label: evLabel(v), occ: !!v.occ, prev: !!v.prev });
     });
     S.eventLog = items.reverse();
     renderLog(); drawChart(chartHoverX);
@@ -2513,7 +2516,7 @@ function renderLog() {
     tbody.innerHTML = filtered.slice(0, 500).map(e => `
       <tr>
         <td style="color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap">${fmtDateTime(e.ts)}</td>
-        <td><strong>${e.label}</strong></td>
+        <td><strong>${escHtml(e.label)}</strong></td>
         <td class="log-st ${e.maint?'maint':e.occ?'taken':'free'}">${e.maint ? (e.on ? '維修中' : '恢復正常') : e.occ ? '有車' : '空位'}</td>
         <td style="color:var(--ink-3)">${evBefore(e)}</td>
       </tr>`).join('');
