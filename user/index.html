@@ -1076,16 +1076,17 @@ function stamp(){
   $("stamp").textContent = s < 60 ? `${s} 秒前更新` : `${Math.floor(s/60)} 分鐘前更新・${hm(S.lastSync)}`;
   const a = agoText(); document.querySelectorAll("[data-ago]").forEach(el => el.textContent = a);
 }
-let hadHold = false;
+let hadHold = null;   // 上一秒你保留的車位
 setInterval(() => {
   if (devOff() !== !!S.devWasOff) render();   // 感測器剛斷線或恢復 → 立刻更新畫面
   stamp();
   let expired = false;
   document.querySelectorAll("[data-until]").forEach(el => { const left = +el.dataset.until - srvNow(); if (!el.dataset.until) return; if (left <= 0) expired = true; el.textContent = mmss(left); });
   const h = myHold();
-  if (hadHold && !h && !S.mine && !S.holdCancelled) toast("保留時間到了，車位已釋出");
+  // 保留的格子被改成維修中時，說清楚原因，不要說成時間到了
+  if (hadHold && !h && !S.mine && !S.holdCancelled) toast(off(hadHold) ? "這格改為維修中，保留已取消" : "保留時間到了，車位已釋出");
   if (!h) S.holdCancelled = false;
-  hadHold = !!h;
+  hadHold = h || null;
   if (expired) render();
 }, 1000);
 $("mineClear").onclick = () => { S.mine = null; store.set("sp_mycar", null); render(); };
