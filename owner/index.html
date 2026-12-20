@@ -452,11 +452,12 @@ function showNotice(text, ok = false) {
 }
 
 let me = null, meUnsub = null, listUnsub = null, logUnsub = null, entries = {}, logs = [];
-let notice = '';
+let notice = '', expTimer = null;
 function stopWatch() {
   if (meUnsub)   { meUnsub();   meUnsub = null; }
   if (listUnsub) { listUnsub(); listUnsub = null; }
   if (logUnsub)  { logUnsub();  logUnsub = null; }
+  clearTimeout(expTimer);
 }
 function kick(text) { notice = text; signOut(auth); }
 
@@ -488,9 +489,13 @@ onAuthStateChanged(auth, user => {
   if (email === OWNER_EMAIL) { enter(); return; }
   // 共同業主：看自己的授權，被降級或移除就登出
   meUnsub = onValue(ref(db, `access/${ekey(email)}`), snap => {
-    const exp = snap.child('expires').val();
-    if (snap.child('role').val() === 'owner' && !(typeof exp === 'number' && exp <= Date.now())) enter();
-    else kick('這個網頁只有業主可以使用，一般管理者請到管理者後台');
+    const exp = snap.child('expires').val(), left = typeof exp === 'number' ? exp - Date.now() : null;
+    clearTimeout(expTimer);
+    if (snap.child('role').val() !== 'owner') { kick('這個網頁只有業主可以使用，一般管理者請到管理者後台'); return; }
+    if (left !== null && left <= 0) { kick('你的授權已到期，請聯絡業主'); return; }
+    enter();
+    // 頁面開著時到期，也要自動登出（同後台）
+    if (left !== null && left < 2 ** 31 - 1) expTimer = setTimeout(() => kick('你的授權已到期，請聯絡業主'), left);
   }, () => kick('這個網頁只有業主可以使用，一般管理者請到管理者後台'));
 });
 
