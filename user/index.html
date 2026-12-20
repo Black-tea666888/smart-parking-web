@@ -610,6 +610,7 @@ const CAR_COLORS = ["#C9D1D9","#3E4C59","#8C9AA8","#2F5D7C","#E5E7EB","#596A7A",
 const label = k => (k.startsWith("indoor") ? "I" : "O") + k.slice(-1);
 const isIn = k => k.startsWith("indoor");
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hm = t => new Date(t).toLocaleTimeString("zh-TW", {hour:"2-digit", minute:"2-digit", hour12:false});
 const hms = t => t ? new Date(t).toLocaleTimeString("zh-TW", {hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}) : "--:--:--";
 const store = {
@@ -799,7 +800,7 @@ function render(){
   $("feedBox").hidden = !S.events.length && !SHOW;
   $("feed").innerHTML = S.events.map(e => { const o = parseOcc(e.occ);
     return `<div class="li ${o ? "taken" : "free"}"><time>${hm(e.ts)}</time><span class="d"></span>
-      <span class="s">${e.label || label(e.key)} ${o ? "有車停入" : "車輛離開"}</span></div>`; }).join("") || (SHOW ? '<div class="empty">等待車位變化…</div>' : "");
+      <span class="s">${KEYS.includes(e.key) ? label(e.key) : esc(e.label || e.key)} ${o ? "有車停入" : "車輛離開"}</span></div>`; }).join("") || (SHOW ? '<div class="empty">等待車位變化…</div>' : "");
   const top = S.events[0], tk = top ? top.ts + (top.key || "") : "";
   if (SHOW && tk && tk !== S.lastTop && $("feed").firstElementChild) $("feed").firstElementChild.classList.add("new");
   S.lastTop = tk;
@@ -935,11 +936,13 @@ $("sPark").onclick = () => {
 $("sHold").onclick = () => {
   const k = S.open, s = status(k);
   if (!S.writeHold) return;
-  if (s === "myheld") { S.writeHold(k, null); toast("已取消保留"); }
-  else if (s === "free" && !myHold()) { S.writeHold(k, {until: srvNow() + HOLD_MS, by: CID}).then(ok => { if (ok !== false) toast(`已保留 ${label(k)} 10 分鐘`); }); closeSheet(); showRoute(k); return; }
+  if (s === "myheld") { cancelHold(k); }
+  else if (s === "free" && !myHold()) { S.writeHold(k, {until: srvNow() + HOLD_MS, by: CID}).then(ok => { if (ok !== false) toast(`已保留 ${label(k)} 10 分鐘`); else if (S.route === k) endRoute(); }); closeSheet(); showRoute(k); return; }
   closeSheet();
 };
-$("holdCancel").onclick = () => { const k = myHold(); if (k && S.writeHold) { S.writeHold(k, null); toast("已取消保留"); } };
+// 自己取消保留時，不要再跳「保留時間到了」；寫入失敗就恢復提示
+function cancelHold(k){ S.holdCancelled = true; S.writeHold(k, null).then(ok => { if (ok === false) S.holdCancelled = false; }); toast("已取消保留"); }
+$("holdCancel").onclick = () => { const k = myHold(); if (k && S.writeHold) cancelHold(k); };
 // 2D／3D 切換（預設 3D，記住選擇）
 const set3d = on => { $("lot").classList.toggle("d3", on); $("b3d").textContent = on ? "2D" : "3D"; $("b3d").setAttribute("aria-label", on ? "切換成平面" : "切換成立體"); store.set("sp_flat", on ? null : 1); if (S.route) requestAnimationFrame(drawRoute); };
 set3d(!store.get("sp_flat"));
@@ -1080,7 +1083,8 @@ setInterval(() => {
   let expired = false;
   document.querySelectorAll("[data-until]").forEach(el => { const left = +el.dataset.until - srvNow(); if (!el.dataset.until) return; if (left <= 0) expired = true; el.textContent = mmss(left); });
   const h = myHold();
-  if (hadHold && !h && !S.mine) toast("保留時間到了，車位已釋出");
+  if (hadHold && !h && !S.mine && !S.holdCancelled) toast("保留時間到了，車位已釋出");
+  if (!h) S.holdCancelled = false;
   hadHold = !!h;
   if (expired) render();
 }, 1000);
