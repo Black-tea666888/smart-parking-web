@@ -2051,7 +2051,7 @@ onValue(ref(db, 'parking'), snap => {
       S.since[key] = now;
       const evtSec = Math.floor(now / 1000);
       // ESP32 在線時事件由 ESP32 自己寫；離線時才由登入中的管理網頁補記
-      if (currentUser && devOff()) set(ref(db, `events/${key}_${evtSec}`), { ts: now + srvSkew, key, label: label(key), occ: occ ? 1 : 0, prev: prev ? 1 : 0 });
+      if (currentUser && devOff()) set(ref(db, `events/${key}_${evtSec}`), { ts: now + srvSkew, key, label: label(key), occ: occ ? 1 : 0, prev: prev ? 1 : 0 }).catch(err => console.warn('補記事件', err));
       S.changeTimes[key].push(now);
       S.changeTimes[key] = S.changeTimes[key].filter(t => now-t <= 10000);
       S.unstable[key] = S.changeTimes[key].length >= 5;
@@ -2207,7 +2207,9 @@ document.getElementById('btn-clear-log').addEventListener('click', async () => {
   if (!n) { toast('目前沒有事件可清除', 'info'); return; }
   const ok = await showModal('清除事件紀錄', `確認清除目前 ${n} 筆紀錄（含維修紀錄）？此操作無法復原。`, { okLabel:'清除', danger:true, icon:'trash' });
   if (!ok) return;
-  await Promise.all([remove(ref(db, 'events')), remove(ref(db, 'maintLog'))]);
+  // 權限不足或斷線時要讓管理者知道沒清掉
+  try { await Promise.all([remove(ref(db, 'events')), remove(ref(db, 'maintLog'))]); }
+  catch (err) { toast('寫入失敗：' + (err.code || err.message), 'err'); return; }
   toast('事件紀錄已清除', 'ok');
 });
 
