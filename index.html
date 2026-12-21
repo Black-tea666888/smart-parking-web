@@ -2519,7 +2519,8 @@ function renderLog() {
         <td><strong>${escHtml(e.label)}</strong></td>
         <td class="log-st ${e.maint?'maint':e.occ?'taken':'free'}">${e.maint ? (e.on ? '維修中' : '恢復正常') : e.occ ? '有車' : '空位'}</td>
         <td style="color:var(--ink-3)">${evBefore(e)}</td>
-      </tr>`).join('');
+      </tr>`).join('') + (filtered.length > 500
+      ? `<tr><td colspan="4" class="log-empty">只顯示最新 500 筆，共 ${filtered.length} 筆；「匯出 CSV」可拿到全部</td></tr>` : '');
     badge.className  = 'sb-badge show';
     badge.textContent = log7.length;
     const bnBadge = document.getElementById('bn-events-badge');
