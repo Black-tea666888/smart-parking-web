@@ -732,7 +732,15 @@ function notify(msg){
 const car = k => { const c = CAR_COLORS[KEYS.indexOf(k)];
   return `<svg class="car" viewBox="0 0 36 64" aria-hidden="true"><rect x="3" y="2" width="30" height="60" rx="9" fill="${c}"/><rect x="7" y="13" width="22" height="12" rx="4" fill="#0E1419" opacity=".55"/><rect x="8" y="27" width="20" height="16" rx="3" fill="#000" opacity=".12"/><rect x="7" y="45" width="22" height="9" rx="3" fill="#0E1419" opacity=".5"/><rect x="5" y="4" width="6" height="3" rx="1.5" fill="#FFF3C4"/><rect x="25" y="4" width="6" height="3" rx="1.5" fill="#FFF3C4"/></svg>`; };
 
+// 開頁時：記錄的車位在你不在時已經有車離開（事件紀錄比記錄時間新），問一次是不是你
+function checkStaleCar(){
+  if (S.staleChecked || !S.loaded || !S.lastEv || !S.mine) return;
+  S.staleChecked = true;
+  const k = S.mine.key, e = S.lastEv[k];
+  if (e && e.ts > S.mine.ts && !parseOcc(e.occ) && !S.spots[k].occ) { $("askT").textContent = `${label(k)} 的車開走了，是你嗎？`; $("ask").hidden = false; }
+}
 function render(){
+  checkStaleCar();
   const usable = KEYS.filter(k => !off(k));
   const free = KEYS.filter(k => isOpen(status(k)));
   const used = usable.length ? usable.filter(k => S.spots[k].occ).length / usable.length : 0;
