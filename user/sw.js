@@ -1,6 +1,6 @@
 // 只快取本頁的外殼檔案；車位資料一律即時從 Firebase 取得
-const CACHE = "sp-user-v29";
-const SHELL = ["./", "./index.html", "./manifest.json", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./qr.png"];
+const CACHE = "sp-user-v30";
+const SHELL = ["./", "./index.html", "./manifest.json", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./qr.png", "/i18n.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
@@ -13,10 +13,12 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  // 先拿網路最新版，失敗才用快取
+  const nav = e.request.mode === "navigate";
+  // 先拿網路最新版，失敗才用快取；只存成功的回應（404／500 不會蓋掉好的版本）
+  // 頁面一律存成 ./，?car、?show 這些捷徑離線時也打得開
   e.respondWith(
     fetch(e.request)
-      .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
-      .catch(() => caches.match(e.request))
+      .then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(nav ? "./" : e.request, copy)); } return r; })
+      .catch(() => caches.match(nav ? "./" : e.request).then(m => m || caches.match(e.request, {ignoreSearch: true})))
   );
 });
