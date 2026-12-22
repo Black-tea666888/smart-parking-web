@@ -522,6 +522,8 @@
   .dock{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-width:496px;margin:0 auto;padding:7px 8px;border:1px solid var(--hair);border-radius:22px;box-shadow:0 18px 40px -14px rgba(5,10,16,.45),inset 0 1px 0 rgba(255,255,255,.2)}
   .dock button{min-height:50px;justify-content:center;border-radius:16px;transition:background .2s}
   .dock button.on{background:var(--hair)}
+  /* 螢幕矮的手機：停車場縮小一點，空位數字才不會被工具列擋住 */
+  @media (max-width:759px) and (max-height:700px){ body:not(.show) .bay{height:92px;padding:6px 0 4px} body:not(.show) .bay .car{width:30px;height:52px} body:not(.show) .bay .pmark,body:not(.show) .bay .lock{height:50px;line-height:50px} body:not(.show) .yard{display:none} body:not(.show) .aisle{height:32px;margin:4px 0} }
   /* 按下去要有回應 */
   .pick,.btn,.navrow a,.iconbtn,.dock button,.aiChips button,.setmenu button{transition:transform .16s cubic-bezier(.2,.8,.2,1),background .2s,filter .2s}
   .pick:active,.btn:active,.navrow a:active,.iconbtn:active,.dock button:active,.aiChips button:active{transform:scale(.965)}
@@ -1335,13 +1337,16 @@ function aiThinking(a, q, {hist, notice} = {}){
   a.classList.add("think"); a.classList.toggle("notice", !!notice); a.textContent = ""; a._tw = (a._tw || 0) + 1; aiQLine(a, q, hist);
   const d = document.createElement("div"); d.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>思考中…'; a.appendChild(d);
 }
+// AI 的資料用 indoor2 這種代號，畫面和人說的是 I2：問題先換成代號，回答再換回來
+const aiToKey = t => t.replace(/(?<![A-Za-z0-9])([IO])([1-4])(?![0-9A-Za-z])/gi, (_, z, n) => (z.toUpperCase() === "I" ? "indoor" : "outdoor") + n);
+const aiToLabel = t => t.replace(/(?:indoor|outdoor)[1-4]/g, label);
 const aiSay = t => window.SP_LANG === "en" ? t.replace(/indoor([1-4])/g, "indoor $1").replace(/outdoor([1-4])/g, "outdoor $1") : t.replace(/indoor([1-4])/g, "室內$1號").replace(/outdoor([1-4])/g, "室外$1號");
 function aiShow(a, text, {q, onSpot, typing, streaming, hist, notice} = {}){
   a.classList.remove("think"); a.classList.toggle("notice", !!notice); a.textContent = ""; const tw = a._tw = (a._tw || 0) + 1; aiQLine(a, q, hist);
   const body = document.createElement("div"); body.className = "aiBody" + (streaming ? " live" : ""); a.appendChild(body);
   const nodes = [];
   for (const s of text.split(/(indoor[1-4]|outdoor[1-4])/)) { if (!s) continue;
-    if (/^(indoor|outdoor)[1-4]$/.test(s)) { const c = document.createElement(onSpot ? "button" : "span"); c.className = "aiSpot"; c.textContent = s;
+    if (/^(indoor|outdoor)[1-4]$/.test(s)) { const c = document.createElement(onSpot ? "button" : "span"); c.className = "aiSpot"; c.textContent = label(s);
       if (onSpot) { c.type = "button"; c.onclick = () => onSpot(s); } nodes.push([c, null]); }
     else nodes.push([document.createTextNode(""), s]); }
   const done = () => { if (streaming || !("speechSynthesis" in window) || text === AI_FAIL.text) return;
@@ -1404,7 +1409,7 @@ function aiLocal(){
   if (!free.length) { const n = nextFree(); return `目前全滿${n && n > Date.now() ? `，預計 ${hm(n)} 前後有空位` : ""}。`; }
   const idle = k => { const e = S.lastEv && S.lastEv[k]; return e && !parseOcc(e.occ) ? now - e.ts : 0; };
   const k = free.sort((a, b) => (isIn(b) - isIn(a)) || idle(b) - idle(a))[0];
-  return `推薦 ${k}：${isIn(k) ? "室內有雨棚" : "室外露天"}${idle(k) ? `，已空${aiDur(idle(k))}` : ""}；目前空位 ${free.length} 格。`;
+  return `推薦 ${k}：${isIn(k) ? "室內有雨棚" : "室外露天"}${idle(k) ? `，已空 ${aiDur(idle(k))}` : ""}；目前空位 ${free.length} 格。`;
 }
 // 自己問問題時才附上的統計（不放進共用快取，App 的快取格式不受影響）
 const aiStats = () => S.evAll && S.evAll.length ? `；最近紀錄中最多車進場的時段：${aiBusyHour(S.evAll.filter(e => parseOcc(e.occ)).map(e => e.ts))}` : "";
@@ -1438,7 +1443,7 @@ async function askAi(onText, {q, notice} = {}){
       const hist = aiHistText(), key = `${hist}\n${q}`;
       if (aiCache.qa[key]) return {text: aiCache.qa[key], cached: true};
       const text = await gen(`你是停車場助理，也能回答一般問題。跟這個停車場有關的問題，只根據下方資料回答，不要編造，資料中沒有就直接說資料中沒有；其他任何問題（生活、知識、聊天等）都可以用你的一般知識回答，但不要編造停車場的即時狀況。用繁體中文簡短回答（最多三句）。`
-        + (hist ? `先前對話（只用來理解代名詞，車位狀態以下方資料為準）：\n${hist}\n` : "") + `資料：${data}${aiStats()}\n使用者問題：「${q}」`);
+        + (hist ? `先前對話（只用來理解代名詞，車位狀態以下方資料為準）：\n${hist}\n` : "") + `資料：${data}${aiStats()}\n使用者問題：「${aiToKey(q)}」`);
       if (!text) return AI_FAIL;
       aiCache.qa[key] = text; return {text, cached: false};
     }

@@ -188,7 +188,7 @@ body.dark .toast-info { background: var(--sf2); }
 .login-input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(245,183,0,.18); }
 .login-btn {
   width: 100%; padding: 13px; border-radius: var(--r-sm); border: none;
-  background: var(--solid); color: var(--brand);
+  background: #F5B700; color: #0D1621;
   font-family: inherit; font-weight: 700; font-size: 15px;
   cursor: pointer; transition: opacity .15s, transform .1s; margin-top: 4px;
 }
@@ -730,11 +730,13 @@ body.dark .sc-unstable { background: rgba(245,183,0,.15); color: var(--brand); }
 .log-empty { text-align: center; padding: 60px 0; color: var(--ink-3); font-size: 14px; }
 
 /* ── Floor Plan ─────────────────────────────────────────────────── */
+/* 平面圖：和使用者頁同一座夜色停車場。變數在這裡換成深色，裡面的元件就會跟著變 */
 .floor-plan {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-lg); padding: 28px 28px 24px;
-  box-shadow: var(--sh-xs);
-  transition: background .25s, border-color .25s;
+  --ink: #EDF2F8; --ink-2: #C9D4E0; --ink-3: #A9B7C7; --border: rgba(255,255,255,.16); --sf2: rgba(255,255,255,.07);
+  --free-t: #9BF5E7; --taken-t: #FFA9A9; --amber-t: #F5B700;
+  color: var(--ink); background: #131C27 linear-gradient(168deg, #1B2735, #131C27 55%, #0C131C);
+  border-radius: 24px; padding: 24px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 26px 50px -30px rgba(13,22,33,.9);
 }
 .fp-zone-hd {
   display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
@@ -746,39 +748,35 @@ body.dark .sc-unstable { background: rgba(245,183,0,.15); color: var(--brand); }
   border-radius: 20px; padding: 2px 9px;
 }
 .fp-spots-row {
-  display: grid; grid-template-columns: repeat(4,1fr); gap: 12px;
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
 }
 .fp-spot {
-  border-radius: var(--r-md); border: 2px solid;
-  padding: 12px 10px 10px;
+  border: 0; border-left: 2px solid rgba(245,183,0,.5); background: none;
+  padding: 12px 6px 14px;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   cursor: pointer; position: relative; overflow: hidden; font: inherit; color: inherit; width: 100%;
   min-height: 170px; transition: transform .15s, box-shadow .15s, background .25s;
 }
+.fp-spot:last-child { border-right: 2px solid rgba(245,183,0,.5); }
 .fp-spot::after {
   content: ''; position: absolute;
-  top: 0; left: 8px; right: 8px; height: 3px;
-  border-radius: 0 0 3px 3px;
+  bottom: 0; left: 16%; right: 16%; height: 2px;
+  border-radius: 2px;
   transition: background .3s;
 }
-.fp-spot.free   { background: rgba(42,157,143,.05); border-color: rgba(42,157,143,.28); }
-.fp-spot.taken  { background: rgba(214,69,69,.05);  border-color: rgba(214,69,69,.28); }
-.fp-spot.dis    { background: var(--sf2); border-color: var(--border); opacity: .6; cursor: default; }
-.fp-spot.held   { background: rgba(245,183,0,.06); border-color: rgba(245,183,0,.4); }
+.fp-spot.free   { background: radial-gradient(85% 62% at 50% 100%, rgba(63,224,200,.34), rgba(63,224,200,.07) 62%, transparent); }
+.fp-spot.held   { background: repeating-linear-gradient(135deg, rgba(245,183,0,.12) 0 8px, transparent 8px 16px); }
 .fp-spot.held::after { background: var(--brand); }
-.fp-spot.held   .fp-spot-id   { color: #A87700; }
-.fp-spot.held   .fp-spot-pill { background: rgba(245,183,0,.16); color: #8A6200; }
-body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { color: var(--brand); }
-.fp-spot.loading{ background: var(--sf2); border-color: var(--border); animation: shimmer 1.5s ease infinite; }
-.fp-spot.free::after  { background: var(--free); }
-.fp-spot.taken::after { background: var(--taken); }
-.fp-spot:not(.dis):not(.loading):hover { transform: translateY(-3px); box-shadow: var(--sh-md); }
+.fp-spot.held .fp-spot-id, .fp-spot.held .fp-spot-pill { color: var(--amber-t); }
+.fp-spot.held .fp-spot-pill { background: rgba(245,183,0,.16); }
+.fp-spot.loading{ background: var(--sf2); animation: shimmer 1.5s ease infinite; }
+.fp-spot.free::after  { background: #6FF3DF; box-shadow: 0 0 12px 2px rgba(63,224,200,.75); }
+.fp-spot:not(.loading):hover { background-color: rgba(255,255,255,.06); }
 .fp-spot-id {
-  font-size: 16px; font-weight: 900; letter-spacing: -.4px;
-  align-self: flex-start; line-height: 1;
+  font: 700 26px/1 var(--f-num);
 }
 .fp-spot.free   .fp-spot-id { color: var(--free-t); }
-.fp-spot.taken  .fp-spot-id { color: var(--taken-t); }
+.fp-spot.taken  .fp-spot-id { color: var(--ink-2); }
 .fp-spot.dis    .fp-spot-id { color: var(--ink-3); }
 .fp-spot.loading .fp-spot-id { color: var(--border); }
 .fp-car-area {
@@ -786,7 +784,7 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
   width: 100%; padding: 4px 0;
 }
 .fp-spot-pill {
-  font-size: 10.5px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap;
 }
 .fp-spot.free   .fp-spot-pill { background: rgba(42,157,143,.12); color: var(--free-t); }
 .fp-spot.taken  .fp-spot-pill { background: rgba(214,69,69,.12);  color: var(--taken-t); }
@@ -805,13 +803,13 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
   font-size: 10px; font-weight: 700; color: var(--ink-3);
   letter-spacing: .6px; text-transform: uppercase; white-space: nowrap;
 }
-@keyframes fp-flash-free  { 0%,100%{background:rgba(42,157,143,.05)} 40%{background:rgba(42,157,143,.22)} }
-@keyframes fp-flash-taken { 0%,100%{background:rgba(214,69,69,.05)}  40%{background:rgba(214,69,69,.22)} }
+@keyframes fp-flash-free  { 40%{background-color:rgba(63,224,200,.35)} }
+@keyframes fp-flash-taken { 40%{background-color:rgba(239,106,106,.35)} }
 .fp-spot.flash-free  { animation: fp-flash-free  .8s ease; }
 .fp-spot.flash-taken { animation: fp-flash-taken .8s ease; }
 @media (max-width: 680px) {
-  .fp-spots-row { grid-template-columns: repeat(2,1fr); }
-  .fp-spot { min-height: 140px; }
+  .floor-plan { padding: 18px 12px; }
+  .fp-spot { min-height: 150px; }
 }
 
 /* ── Log analytics ──────────────────────────────────────────────── */
@@ -1730,13 +1728,16 @@ function aiThinking(a, q, {hist, notice} = {}){
   a.classList.add("think"); a.classList.toggle("notice", !!notice); a.textContent = ""; a._tw = (a._tw || 0) + 1; aiQLine(a, q, hist);
   const d = document.createElement("div"); d.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>思考中…'; a.appendChild(d);
 }
+// AI 的資料用 indoor2 這種代號，畫面和人說的是 I2：問題先換成代號，回答再換回來
+const aiToKey = t => t.replace(/(?<![A-Za-z0-9])([IO])([1-4])(?![0-9A-Za-z])/gi, (_, z, n) => (z.toUpperCase() === "I" ? "indoor" : "outdoor") + n);
+const aiToLabel = t => t.replace(/(?:indoor|outdoor)[1-4]/g, label);
 const aiSay = t => window.SP_LANG === "en" ? t.replace(/indoor([1-4])/g, "indoor $1").replace(/outdoor([1-4])/g, "outdoor $1") : t.replace(/indoor([1-4])/g, "室內$1號").replace(/outdoor([1-4])/g, "室外$1號");
 function aiShow(a, text, {q, onSpot, typing, streaming, hist, notice} = {}){
   a.classList.remove("think"); a.classList.toggle("notice", !!notice); a.textContent = ""; const tw = a._tw = (a._tw || 0) + 1; aiQLine(a, q, hist);
   const body = document.createElement("div"); body.className = "aiBody" + (streaming ? " live" : ""); a.appendChild(body);
   const nodes = [];
   for (const s of text.split(/(indoor[1-4]|outdoor[1-4])/)) { if (!s) continue;
-    if (/^(indoor|outdoor)[1-4]$/.test(s)) { const c = document.createElement(onSpot ? "button" : "span"); c.className = "aiSpot"; c.textContent = s;
+    if (/^(indoor|outdoor)[1-4]$/.test(s)) { const c = document.createElement(onSpot ? "button" : "span"); c.className = "aiSpot"; c.textContent = label(s);
       if (onSpot) { c.type = "button"; c.onclick = () => onSpot(s); } nodes.push([c, null]); }
     else nodes.push([document.createTextNode(""), s]); }
   const done = () => { if (streaming || !("speechSynthesis" in window) || text === AI_FAIL.text) return;
@@ -1877,7 +1878,7 @@ async function askAi(onText, { q, notice, report } = {}) {
       const hist = aiHistText(), key = `${hist}\n${q}`;
       if (aiCache.qa[key]) return { text: aiCache.qa[key], cached: true };
       const text = await gen(`你是停車場管理助理，也能回答一般問題。跟這個停車場有關的問題，只根據下方資料回答，不要編造，資料中沒有就直接說資料中沒有；其他任何問題（生活、知識、聊天等）都可以用你的一般知識回答，但不要編造停車場的即時狀況。用繁體中文簡短回答（最多三句）。`
-        + (hist ? `先前對話（只用來理解代名詞，狀況以下方資料為準）：\n${hist}\n` : '') + `資料：${data}${aiStats()}\n管理者問題：「${q}」`);
+        + (hist ? `先前對話（只用來理解代名詞，狀況以下方資料為準）：\n${hist}\n` : '') + `資料：${data}${aiStats()}\n管理者問題：「${aiToKey(q)}」`);
       if (!text) return AI_FAIL;
       aiCache.qa[key] = text; return { text, cached: false };
     }
@@ -1905,7 +1906,7 @@ async function runAi(mode = {}) {
   aiShow(a, text, { q, hist, notice, onSpot: aiGoSpot, typing: r.cached }); a.classList.toggle('local', local);
   // 日報可以一鍵複製（貼到報告或群組）
   if (report && text !== AI_FAIL.text) { const c = document.createElement('button'); c.type = 'button'; c.className = 'aiCopy'; c.innerHTML = ICON.copy + ' 複製';
-    c.onclick = () => navigator.clipboard.writeText(text).then(() => toast('已複製日報', 'ok'), () => toast('複製失敗，請手動選取文字', 'err')); a.appendChild(c); }
+    c.onclick = () => navigator.clipboard.writeText(aiToLabel(text)).then(() => toast('已複製日報', 'ok'), () => toast('複製失敗，請手動選取文字', 'err')); a.appendChild(c); }
   btns.forEach(b => b.disabled = false); aiBusy = false;
 }
 document.getElementById('ai-btn').onclick = () => runAi();
@@ -2598,8 +2599,8 @@ const CAR_SVG = (color) => `<svg width="38" height="56" viewBox="0 0 38 56" fill
 </svg>`;
 
 const EMPTY_SVG = `<svg width="38" height="56" viewBox="0 0 38 56" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="5" y="9" width="28" height="38" rx="8" stroke="rgba(42,157,143,.35)" stroke-width="2" stroke-dasharray="5 4"/>
-  <text x="19" y="32" font-size="14" font-weight="900" font-family="Inter,sans-serif" text-anchor="middle" fill="rgba(42,157,143,.4)">P</text>
+  <rect x="5" y="9" width="28" height="38" rx="8" stroke="rgba(140,243,228,.45)" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="19" y="32" font-size="14" font-weight="900" font-family="Inter,sans-serif" text-anchor="middle" fill="rgba(140,243,228,.6)">P</text>
 </svg>`;
 
 const MAINT_SVG = `<svg width="38" height="56" viewBox="0 0 38 56" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -2617,7 +2618,7 @@ function buildMapSpot(key) {
   else if (held) cls = 'fp-spot held';
   else           cls = 'fp-spot free';
   const status = !S.loaded ? '讀取中' : dis ? '維修中' : occ ? '有車' : held ? '保留中' : '空位';
-  const icon   = !S.loaded ? '' : dis ? MAINT_SVG : occ ? CAR_SVG('#D64545') : EMPTY_SVG;
+  const icon   = !S.loaded ? '' : dis ? MAINT_SVG : occ ? CAR_SVG('#C3CEDA') : EMPTY_SVG;
 
   // 用按鈕：鍵盤也能選、報讀器唸得出來
   const el = document.createElement('button');

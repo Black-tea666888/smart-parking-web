@@ -47,6 +47,14 @@ test("user: keyboard focus survives live updates and returns after the sheet clo
   await p.keyboard.press("Escape"); assert.equal(await at(), "indoor3");
 }));
 test("user: AI falls back to local advice", () => page({}, async p => { await text(p, "#free", "4"); await p.click("#aiAskBtn"); await p.waitForFunction(() => /推薦/.test(document.getElementById("aiAns").textContent), null, { timeout: 15000 }); }));
+test("user: AI names spots the way the page does", () => page({}, async p => {
+  await text(p, "#free", "4"); await p.click("#aiAskBtn"); await p.waitForSelector("#aiAns .aiSpot", { timeout: 15000 });
+  assert.match(await p.textContent("#aiAns .aiSpot"), /^[IO][1-4]$/); assert.doesNotMatch(await p.textContent("#aiAns"), /indoor|outdoor/);
+}));
+test("user: the free count is above the toolbar on a short phone", () => page({ size: { width: 320, height: 640 } }, async p => {
+  await text(p, "#free", "4"); await p.waitForTimeout(800);
+  assert.ok(await p.evaluate(() => document.getElementById("free").getBoundingClientRect().bottom < document.querySelector(".dock").getBoundingClientRect().top));
+}));
 test("user: settings menu switches the view and closes with Escape", () => page({}, async p => {
   await text(p, "#free", "4"); await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.textContent("#b3dV"), "平面"); assert.equal(await p.evaluate(() => document.getElementById("lot").classList.contains("d3")), false);
   await p.keyboard.press("Escape"); assert.equal(await p.isVisible("#setMenu"), false); assert.equal(await p.evaluate(() => document.activeElement.id), "bSet");
