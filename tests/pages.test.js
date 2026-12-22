@@ -18,6 +18,10 @@ test("user: hold a spot, then cancel it", () => page({}, async p => {
   await p.waitForSelector("#hold:not([hidden])"); assert.ok((await db(p, "reserve/indoor3")).until > Date.now() + 9 * 60000);
   await p.click("#holdCancel"); await p.waitForSelector("#hold", { state: "hidden" }); assert.equal((await db(p, "reserve/indoor3")).until, 0);
 }));
+test("user: reminds once shortly before a hold ends", () => page({ storage: { sp_cid: '"me"' }, seed: { ...seed(), reserve: { indoor3: { until: Date.now() + 100000, by: "me" } } } }, async p => {
+  await text(p, "#toast", "I3 的保留剩不到 2 分鐘"); await p.evaluate(() => document.getElementById("toast").textContent = ""); await p.waitForTimeout(1500);
+  assert.equal(await p.textContent("#toast"), "");
+}));
 test("user: a spot held by someone else is not offered", () => page({ seed: { ...seed(), reserve: { indoor2: { until: Date.now() + 3e5, by: "x" } } } }, async p => {
   await text(p, "#free", "3"); assert.equal(await p.getAttribute("#pick", "data-pick"), "indoor3");
 }));
@@ -50,6 +54,14 @@ test("user: tapping a notification focuses the open page or opens one", async ()
 });
 
 test("admin: owner sees live numbers", () => page(admin, async p => { await text(p, "#kpi-free", "4"); assert.equal(await p.isVisible("#login-overlay"), false); }));
+test("admin: cards show how long a spot has been taken or free", () => {
+  const h = 3600000, d = seed(); d.events.c.ts = Date.now() - 13 * h; d.events.b.ts = Date.now() - 14 * h; d.events.a.ts = Date.now() - 15 * h;
+  return page({ ...admin, seed: d }, async p => {
+    const at = k => `.spot-card[data-key="${k}"] .sc-for`;
+    await text(p, at("indoor1"), "久停 13 小時"); await text(p, at("indoor4"), "已停 3 小時"); await text(p, at("indoor2"), "已空 5 小時");
+    assert.equal(await p.textContent(at("outdoor3")), ""); assert.equal(await p.textContent(at("outdoor4")), "");   // no record; under maintenance
+  });
+});
 test("admin: works when the browser blocks storage", () => page(admin, async p => {
   await p.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } }));
   await p.reload(); await text(p, "#kpi-free", "4");
@@ -114,3 +126,27 @@ for (const [name, o] of Object.entries(PAGES)) for (const lang of ["zh", "en"]) 
     }
   });
 });
+
+// WCAG AA contrast for all visible text, light and dark
+const DARK = { user: { sp_mode: '"night"' }, admin: { dark: "1" }, owner: { dark: "1" } };
+for (const name of ["user", "admin", "owner"]) for (const dark of [false, true]) test(`contrast: ${name} ${dark ? "dark" : "light"}`, () => page({ ...PAGES[name], storage: dark ? DARK[name] : {} }, async p => {
+  await p.waitForTimeout(4200);
+  for (const tab of name === "admin" ? ["overview", "events", "map"] : [null]) {
+    if (tab) { await p.evaluate(t => document.querySelector(`.sb-item[data-tab="${t}"]`).click(), tab); await p.waitForTimeout(400); }
+    assert.deepEqual(await p.evaluate(() => {
+      const rgba = c => { const m = c.match(/[\d.]+/g).map(Number), k = c.startsWith("color(") ? 255 : 1; return [m[0] * k, m[1] * k, m[2] * k, m[3] === undefined ? 1 : m[3]]; };
+      const over = (f, b) => [0, 1, 2].map(i => f[i] * f[3] + b[i] * (1 - f[3]));
+      const lum = c => { const a = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; };
+      const bad = new Set(), w = document.createTreeWalker(document.body, 4);
+      while (w.nextNode()) {
+        const t = w.currentNode.nodeValue.trim(), e = w.currentNode.parentElement; if (!t || e.closest("script,style,.lot,[aria-hidden=true],:disabled")) continue;
+        const cs = getComputedStyle(e); if (!e.getBoundingClientRect().width || cs.visibility === "hidden") continue;
+        const layers = []; let op = 1; for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); op *= +c.opacity; layers.push(rgba(c.backgroundColor)); if (layers.at(-1)[3] === 1) break; }
+        if (op < .95) continue;
+        const bg = layers.reverse().reduce((b, l) => over(l, b), [255, 255, 255]), a = lum(over(rgba(cs.color), bg)), b = lum(bg), size = parseFloat(cs.fontSize);
+        const ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); if (ratio < (size >= 24 || (size >= 18.6 && +cs.fontWeight >= 700) ? 3 : 4.5)) bad.add(`${e.className || e.tagName} "${t.slice(0, 16)}" ${ratio.toFixed(2)}`);
+      }
+      return [...bad];
+    }), [], tab || name);
+  }
+}));

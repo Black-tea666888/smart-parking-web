@@ -45,7 +45,7 @@ Two ESP32 boards (indoor and outdoor) push spot status to **Firebase Realtime Da
 - **Live spot map**: an animated 2D / 3D view of indoor and outdoor spots with free, in-use, held and maintenance states
 - **Suggested spot**: one tap shows the best free spot and the route to it
 - **Navigation**: open the lot in Google Maps or Apple Maps
-- **10-minute hold**: reserve a spot while you drive in
+- **10-minute hold**: reserve a spot while you drive in, with a reminder 2 minutes before it ends
 - **Find my car**: remember where you parked
 - **Ask AI**: plain-language questions such as "which spots are free outdoors?", with voice input and spoken answers
 - **Works offline**: shows the last data received, still finds your car, and reconnects by itself
@@ -63,6 +63,7 @@ Two ESP32 boards (indoor and outdoor) push spot status to **Firebase Realtime Da
 - **Overview dashboard**: free spots, indoor / outdoor split and current occupancy
 - **Usage trend** for 24 hours, 3 days or 7 days, with a busy-hour threshold line
 - **Live spot cards**: switch a spot between in-use and free, or put it under maintenance
+- **Time in spot**: how long each spot has been taken or free, with stays over 12 hours marked
 - **Event log** with search, filters and CSV export
 - **Floor plan** view of every spot
 - **AI summary and AI daily report** generated from the live data

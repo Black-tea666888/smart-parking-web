@@ -12,6 +12,12 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>雲端載重智慧車位偵測</title>
+<meta name="description" content="即時查看每一格車位是否有車，看路線、保留車位、找回自己的車。">
+<meta property="og:title" content="雲端載重智慧車位偵測">
+<meta property="og:description" content="即時查看空位，開車前先看有沒有位子。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://smart-parking-8df51.web.app/user/">
+<meta property="og:image" content="https://smart-parking-8df51.web.app/user/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
@@ -1119,6 +1125,8 @@ setInterval(() => {
   let expired = false;
   document.querySelectorAll("[data-until]").forEach(el => { const left = +el.dataset.until - srvNow(); if (!el.dataset.until) return; if (left <= 0) expired = true; el.textContent = mmss(left); });
   const h = myHold();
+  // 保留剩 2 分鐘時提醒一次（頁面在背景也會跳通知）
+  if (h && heldBy(h).until - srvNow() < 120000 && S.warned !== heldBy(h).until) { S.warned = heldBy(h).until; notify(`${label(h)} 的保留剩不到 2 分鐘`); }
   // 保留的格子被改成維修中時，說清楚原因，不要說成時間到了
   if (hadHold && !h && !S.mine && !S.holdCancelled) toast(off(hadHold) ? "這格改為維修中，保留已取消" : "保留時間到了，車位已釋出");
   if (!h) S.holdCancelled = false;
