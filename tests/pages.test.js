@@ -6,6 +6,8 @@ before(async () => { srv = await serve(); br = await chromium.launch(); });
 after(async () => { await br.close(); srv.close(); });
 const page = async (o, fn) => { const p = await open(br, srv.url, o); try { await fn(p); assert.deepEqual(p.errors, [], "page errors"); } finally { await p.context().close(); } };
 const text = (p, sel, want) => p.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [sel, want], { timeout: 5000 });
+// Admin page: the numbers are public and can show just before sign-in finishes, so wait for both
+const ready = async p => { await text(p, "#kpi-free", "4"); await p.waitForSelector("#login-overlay", { state: "hidden" }); };
 const put = (p, k, v) => p.evaluate(([k, v]) => __fb.set(k, v), [k, v]);
 const db = (p, k) => p.evaluate(k => k.split("/").reduce((o, x) => o?.[x], __fb.db), k);
 const admin = { path: "/", init: { __signedIn: OWNER } }, owner = { path: "/owner/", init: { __signedIn: OWNER } };
@@ -57,7 +59,7 @@ test("user: tapping a notification focuses the open page or opens one", async ()
   await tap(); wins = [{ url: "https://x/user/?car", focus: () => done.push("focus") }]; await tap(); assert.deepEqual(done, ["open ./", "focus"]);
 });
 
-test("admin: owner sees live numbers", () => page(admin, async p => { await text(p, "#kpi-free", "4"); assert.equal(await p.isVisible("#login-overlay"), false); }));
+test("admin: owner sees live numbers", () => page(admin, async p => { await ready(p); assert.equal(await p.isVisible("#login-overlay"), false); }));
 test("admin: cards show how long a spot has been taken or free", () => {
   const h = 3600000, d = seed(); d.events.c.ts = Date.now() - 13 * h; d.events.b.ts = Date.now() - 14 * h; d.events.a.ts = Date.now() - 15 * h;
   return page({ ...admin, seed: d }, async p => {
@@ -68,40 +70,40 @@ test("admin: cards show how long a spot has been taken or free", () => {
 });
 test("admin: works when the browser blocks storage", () => page(admin, async p => {
   await p.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } }));
-  await p.reload(); await text(p, "#kpi-free", "4");
+  await p.reload(); await ready(p);
 }));
 test("admin: maintenance is saved and logged with server time", () => page({ ...admin, init: { __signedIn: OWNER, __skew: 3600000 } }, async p => {
-  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-alt"); await text(p, "#toast-wrap", "已設為維修中");
+  await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-alt"); await text(p, "#toast-wrap", "已設為維修中");
   assert.equal(await db(p, "admin/disabled/indoor2"), true);
   const log = Object.values(await db(p, "maintLog")).find(x => x.key === "indoor2"); assert.ok(Math.abs(log.ts - Date.now() - 3600000) < 60000);
 }));
 test("admin: a failed log entry does not hide that maintenance was set", () => page({ ...admin, init: { __signedIn: OWNER, __denied: ["maintLog"] } }, async p => {
-  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-alt");
+  await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-alt");
   await text(p, "#toast-wrap", "已設為維修中"); await text(p, "#toast-wrap", "維修紀錄沒有寫入");
 }));
 test("admin: floor plan works from the keyboard", () => page(admin, async p => {
-  await text(p, "#kpi-free", "4"); await p.keyboard.press("3"); await p.focus('.fp-spot[data-key="indoor2"]'); await p.keyboard.press("Enter");
+  await ready(p); await p.keyboard.press("3"); await p.focus('.fp-spot[data-key="indoor2"]'); await p.keyboard.press("Enter");
   await p.keyboard.press("1"); assert.equal(await p.textContent("#page-title"), "停車場平面圖");
   await p.keyboard.press("Enter"); await p.waitForFunction(() => __fb.db.parking.indoor2 === "1");
 }));
 test("admin: tapping a card can mark it taken, or put it back in service", () => page(admin, async p => {
-  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-ok"); await text(p, "#kpi-free", "3"); assert.equal(await db(p, "parking/indoor2"), "1");
+  await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-ok"); await text(p, "#kpi-free", "3"); assert.equal(await db(p, "parking/indoor2"), "1");
   await p.click('.spot-card[data-key="outdoor4"] .btn-manage'); assert.equal(await p.textContent("#modal-ok"), "恢復使用"); await p.click("#modal-ok"); await text(p, "#toast-wrap", "已恢復");
   assert.ok(!await db(p, "admin/disabled/outdoor4"));
 }));
 test("admin: Escape cancels a dialog without writing", () => page(admin, async p => {
-  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.keyboard.press("Escape");
+  await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.keyboard.press("Escape");
   assert.equal(await p.isVisible("#modal-bg"), false); assert.equal(await db(p, "parking/indoor2"), "0");
 }));
 test("admin: custom role only gets its own buttons; expired and unknown accounts are refused", async () => {
   await page({ path: "/", init: { __signedIn: "staff@example.com" } }, async p => {
-    await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); assert.equal(await p.textContent("#modal-ok"), "設為維修中"); assert.equal(await p.isVisible("#modal-alt"), false);
+    await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); assert.equal(await p.textContent("#modal-ok"), "設為維修中"); assert.equal(await p.isVisible("#modal-alt"), false);
   });
   await page({ path: "/", init: { __signedIn: "old@example.com" } }, p => text(p, "#login-error", "到期"));
   await page({ path: "/", init: { __signedIn: "nobody@example.com" } }, p => text(p, "#login-error", "還沒有被業主授權"));
 });
 test("admin: CSV export has every event and quotes odd labels", () => page({ ...admin, seed: { ...seed(), events: { ...seed().events, z: { ts: Date.now() - 1000, key: "gate", label: '=1+1,"x"', occ: 1, prev: 0 } } } }, async p => {
-  await text(p, "#kpi-free", "4"); await p.click('.sb-item[data-tab="events"]');
+  await ready(p); await p.click('.sb-item[data-tab="events"]');
   const [d] = await Promise.all([p.waitForEvent("download"), p.click("#btn-export")]); const csv = fs.readFileSync(await d.path(), "utf8");
   assert.equal(csv.trim().split("\r\n").length, 12); assert.ok(csv.includes(`"'=1+1,""x""",有車,空位`));
 }));
