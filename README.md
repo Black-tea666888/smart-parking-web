@@ -65,6 +65,7 @@ Two ESP32 boards (indoor and outdoor) push spot status to **Firebase Realtime Da
 - **Usage trend** for 24 hours, 3 days or 7 days, with a busy-hour threshold line
 - **Live spot cards**: free spots glow; tap one to mark it taken or free, or put it under maintenance
 - **Time in spot**: how long each spot has been taken or free, with stays over 12 hours marked
+- **Weight reading** on each card once the ESP32 uploads `sensors/<spot>`, marked when it disagrees with the spot status
 - **Event log** with search, filters and CSV export
 - **Floor plan** view of every spot
 - **AI summary and AI daily report** generated from the live data

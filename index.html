@@ -644,6 +644,12 @@ body.dark .spot-card.free .sc-accent { background: #3FE0C8; }
 .spot-card.dis     .sc-pill { background: var(--sf2); color: var(--ink-3); border: 1px solid var(--border); }
 .spot-card.loading .sc-pill { background: var(--border); color: transparent; min-width: 44px; }
 
+.sc-w { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; margin: 6px 0 5px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sc-w[hidden] { display: none; }
+.sc-w b { color: var(--amber-t); }
+/* 刻度正中間就是門檻 */
+.sc-w i { flex: 0 0 100%; height: 5px; border-radius: 3px; background: linear-gradient(90deg, transparent calc(50% - 1px), var(--ink-3) 0 calc(50% + 1px), transparent 0), linear-gradient(90deg, #1FB5A0 var(--w), var(--border) 0); }
+.sc-w.off i { background: linear-gradient(90deg, transparent calc(50% - 1px), var(--ink-3) 0 calc(50% + 1px), transparent 0), linear-gradient(90deg, #F5B700 var(--w), var(--border) 0); }
 .sc-for { font-size: 13px; font-weight: 500; margin-top: 8px; color: var(--ink-2); min-height: 17px; font-variant-numeric: tabular-nums; }
 .sc-for.long { color: var(--taken-t); }
 .sc-unstable {
@@ -1995,11 +2001,12 @@ onValue(ref(db, 'device/lastSeen'), snap => {
 onValue(ref(db, 'sensors'), snap => {
   S.hw.weight = Object.fromEntries(Object.entries(snap.val() || {})
     .map(([k, v]) => [k, Number(v && typeof v === 'object' ? v.weight : v)]).filter(([, w]) => Number.isFinite(w)));
-}, () => { S.hw.weight = {}; });
+  tickWeight();
+}, () => { S.hw.weight = {}; tickWeight(); });
 onValue(ref(db, 'admin/weightThreshold'), snap => {
   const v = snap.val(), t = Number(v);
-  S.hw.thr = v !== null && Number.isFinite(t) ? t : null;
-}, () => { S.hw.thr = null; });
+  S.hw.thr = v !== null && Number.isFinite(t) ? t : null; tickWeight();
+}, () => { S.hw.thr = null; tickWeight(); });
 
 onValue(ref(db, 'reserve'), snap => {
   S.reserve = snap.val() || {};
@@ -2049,7 +2056,18 @@ function renderDevice() {
 }
 // 每格「已停／已空多久」：依事件紀錄，紀錄和目前狀態對不上就不顯示；停超過 12 小時標成久停
 const LONG_STAY = 12 * 3600000;
+// 重量：ESP32 有上傳 sensors/<key> 才顯示；有門檻時畫出刻度，和車位狀態對不上就標出來
+function tickWeight() {
+  document.querySelectorAll('[data-w]').forEach(el => {
+    const k = el.dataset.w, w = S.hw.weight[k], thr = S.hw.thr, off = aiWeightOff(k);
+    el.hidden = w === undefined || S.disabled[k]; if (el.hidden) return;
+    el.classList.toggle('off', off);
+    const h = `<span>重量 ${Math.round(w).toLocaleString('en-US')}</span>${off ? '<b>與狀態不符</b>' : ''}` + (thr > 0 ? `<i style="--w:${Math.max(0, Math.min(100, w / thr * 50))}%"></i>` : '');
+    if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  });
+}
 function tickFor() {
+  tickWeight();
   document.querySelectorAll('[data-for]').forEach(el => {
     const k = el.dataset.for, e = S.lastEv && S.lastEv[k], ok = S.loaded && !S.disabled[k] && !heldUntil(k) && e && e.occ === S.occupied[k];
     const ms = ok ? Math.max(0, Date.now() + srvSkew - e.ts) : 0, m = Math.floor(ms / 60000), h = Math.floor(m / 60);
@@ -2232,6 +2250,7 @@ function buildCard(key) {
       </div>
       <div class="sc-pill">${status}</div>
       <div class="sc-for" data-for="${key}"></div>
+      <div class="sc-w" data-w="${key}" hidden></div>
       ${unst ? '<div class="sc-unstable">不穩</div>' : ''}
     </div>
     ${S.loaded ? `<button type="button" class="btn-manage" aria-label="${lbl} ${status}，更改狀態"></button>` : ''}`;
@@ -2623,6 +2642,7 @@ function buildMapSpot(key) {
     <div class="fp-spot-id">${lbl}</div>
     <div class="fp-car-area">${icon}</div>
     <div class="fp-spot-pill">${status}</div>
+    <div class="sc-w" data-w="${key}" hidden></div>
     ${unst ? `<div style="font-size:9px;color:var(--amber-t);font-weight:700;margin-top:2px">不穩</div>` : ''}
   `;
 

@@ -109,6 +109,13 @@ test("admin: floor plan works from the keyboard", () => page(admin, async p => {
   await p.keyboard.press("1"); assert.equal(await p.textContent("#page-title"), "停車場平面圖");
   await p.keyboard.press("Enter"); await p.waitForFunction(() => __fb.db.parking.indoor2 === "1");
 }));
+test("admin: weight shows once a sensor reports it, and flags a mismatch", () => page(admin, async p => {
+  await ready(p); const w = k => p.locator(`.spot-card[data-key="${k}"] .sc-w`); assert.equal(await w("indoor1").isVisible(), false);
+  await put(p, "admin/weightThreshold", 500); await put(p, "sensors", { indoor1: 1250, indoor2: { weight: 900 }, outdoor4: 100 });
+  await text(p, '.spot-card[data-key="indoor1"] .sc-w', "重量 1,250"); assert.doesNotMatch(await w("indoor1").textContent(), /不符/);
+  await text(p, '.spot-card[data-key="indoor2"] .sc-w', "不符"); assert.equal(await w("outdoor4").isVisible(), false);
+  await put(p, "parking/indoor2", "1"); await p.waitForFunction(() => !document.querySelector('.spot-card[data-key="indoor2"] .sc-w').textContent.includes("不符"));
+}));
 test("admin: a lost connection is shown, then cleared", () => page(admin, async p => {
   await ready(p); await p.evaluate(() => __fb.online(false)); await text(p, "#device-banner", "連線中斷"); assert.ok(await p.evaluate(() => document.getElementById("top-live-dot").classList.contains("bad")));
   await p.evaluate(() => __fb.online(true)); await p.waitForFunction(() => !document.getElementById("device-banner").textContent && !document.getElementById("top-live-dot").classList.contains("bad"));
