@@ -10,7 +10,7 @@
 <title>雲端載重智慧車位偵測 後台管理</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23F5B700'/><text x='50' y='73' font-size='66' font-weight='900' font-family='Inter,sans-serif' text-anchor='middle' fill='%231a1200'>P</text></svg>">
 <style>
 /* ── Design Tokens ──────────────────────────────────────────────── */
@@ -18,38 +18,49 @@
   --brand:    #F5B700;
   --free:     #2A9D8F;
   --taken:    #D64545;
-  --ink:      #111827;
+  /* 文字用的深色版：小字在淺底上才看得清楚（對比 4.5 以上） */
+  --free-t:   #1B6F65;
+  --taken-t:  #B43030;
+  --amber-t:  #8A6200;
+  --taken-s:  #C43838;
+  --solid:    #131C27;
+  --ink:      #0D1621;
   --ink-2:    #374151;
-  --ink-3:    #6B7280;
+  --ink-3:    #566272;
   --border:   rgba(0,0,0,0.08);
-  --bg:       #F8FAFC;
+  --bg:       #EDF1F6;
   --surface:  #FFFFFF;
-  --sf2:      #F9FAFB;
-  --sb-bg:    #0F172A;
+  --sf2:      #F5F7FA;
+  --f-num: "Barlow Condensed","DIN Alternate","Arial Narrow",sans-serif;
+  --sb-bg:    #0C131C;
   --sb-hover: rgba(255,255,255,0.06);
   --sb-active:rgba(255,255,255,0.10);
   --sb-border:rgba(255,255,255,0.08);
   --sb-ink:   #F8FAFC;
   --sb-ink-2: #94A3B8;
-  --sb-ink-3: #64748B;
+  --sb-ink-3: #8D9BB0;
   --sb-width: 220px;
-  --r-sm:  6px;
-  --r-md:  10px;
-  --r-lg:  14px;
-  --r-xl:  20px;
+  --r-sm:  10px;
+  --r-md:  14px;
+  --r-lg:  18px;
+  --r-xl:  24px;
   --sh-xs: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
   --sh-sm: 0 2px 8px rgba(0,0,0,.08), 0 1px 3px rgba(0,0,0,.05);
   --sh-md: 0 4px 16px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.06);
   --sh-lg: 0 12px 32px rgba(0,0,0,.14), 0 4px 12px rgba(0,0,0,.08);
 }
 body.dark {
+  --free-t:  #5CC4B7;
+  --taken-t: #F28B8B;
+  --amber-t: #F5B700;
+  --solid:   #2B3A4D;
   --ink:    #F9FAFB;
   --ink-2:  #D1D5DB;
   --ink-3:  #9CA3AF;
   --border: rgba(255,255,255,0.08);
-  --bg:     #0D1117;
-  --surface:#161B22;
-  --sf2:    #1F2937;
+  --bg:     #070B11;
+  --surface:#111924;
+  --sf2:    #192433;
   --sh-xs:  0 1px 3px rgba(0,0,0,.4);
   --sh-sm:  0 2px 8px rgba(0,0,0,.4);
   --sh-md:  0 4px 16px rgba(0,0,0,.4);
@@ -108,12 +119,16 @@ body {
 .modal-cancel:hover { background: var(--border); }
 .modal-ok {
   flex: 1; padding: 11px; border-radius: var(--r-sm);
-  border: none; background: var(--ink); color: var(--brand);
+  border: none; background: var(--solid); color: var(--brand);
   font-family: inherit; font-size: 14px; font-weight: 700;
   cursor: pointer; transition: opacity .15s;
 }
 .modal-ok:hover  { opacity: .88; }
-.modal-ok.danger { background: var(--taken); color: #fff; }
+.modal-alt[hidden] { display: none; }
+.modal-btns:has(.modal-alt:not([hidden])) { flex-direction: column-reverse; }
+.modal-btns:has(.modal-alt:not([hidden])) > * { flex: none; width: 100%; min-height: 46px; }
+.modal-btns:has(.modal-alt:not([hidden])) #modal-cancel { background: none; border-color: transparent; }
+.modal-ok.danger { background: var(--taken-s); color: #fff; }
 
 /* ── Toast ──────────────────────────────────────────────────────── */
 #toast-wrap {
@@ -130,8 +145,8 @@ body {
   pointer-events: auto;
 }
 .toast.show { opacity: 1; transform: none; }
-.toast-ok   { background: rgba(42,157,143,.1); border: 1px solid rgba(42,157,143,.3); color: var(--free); }
-.toast-err  { background: rgba(214,69,69,.1);  border: 1px solid rgba(214,69,69,.3);  color: var(--taken); }
+.toast-ok   { background: var(--surface); border: 1px solid rgba(42,157,143,.3); color: var(--free-t); }
+.toast-err  { background: var(--surface);  border: 1px solid rgba(214,69,69,.3);  color: var(--taken-t); }
 .toast-info { background: var(--surface); border: 1px solid var(--border); color: var(--ink-2); }
 body.dark .toast-info { background: var(--sf2); }
 
@@ -145,6 +160,7 @@ body.dark .toast-info { background: var(--sf2); }
 }
 #login-overlay.hidden { display: none; }
 .login-card {
+  position: relative;
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--r-xl); padding: 48px 44px;
   width: 100%; max-width: 400px; margin: 16px;
@@ -172,14 +188,14 @@ body.dark .toast-info { background: var(--sf2); }
 .login-input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(245,183,0,.18); }
 .login-btn {
   width: 100%; padding: 13px; border-radius: var(--r-sm); border: none;
-  background: var(--ink); color: var(--brand);
+  background: #F5B700; color: #0D1621;
   font-family: inherit; font-weight: 700; font-size: 15px;
   cursor: pointer; transition: opacity .15s, transform .1s; margin-top: 4px;
 }
 .login-btn:hover  { opacity: .88; }
 .login-btn:active { transform: scale(.99); }
 .login-btn:disabled { opacity: .45; cursor: not-allowed; }
-#login-error { color: var(--taken); font-size: 13px; min-height: 18px; text-align: center; font-weight: 500; }
+#login-error { color: var(--taken-t); font-size: 13px; min-height: 18px; text-align: center; font-weight: 500; }
 .login-switch { font-size: 13px; color: var(--ink-3); margin-top: -6px; }
 .login-switch button {
   border: none; background: none; padding: 0; cursor: pointer;
@@ -188,7 +204,7 @@ body.dark .toast-info { background: var(--sf2); }
 #login-pw2-field { display: none; }
 .login-card.reg #login-pw2-field { display: flex; }
 .login-card.reg #login-forgot { display: none; }
-#login-error.ok { color: var(--free); }
+#login-error.ok { color: var(--free-t); }
 #login-resend { display: none; }
 
 /* ── App shell layout ───────────────────────────────────────────── */
@@ -223,7 +239,7 @@ body.dark .toast-info { background: var(--sf2); }
   flex-shrink: 0;
 }
 .sb-logo-icon {
-  width: 34px; height: 34px; border-radius: 10px;
+  width: 34px; height: 40px; border-radius: 10px;
   background: var(--brand); color: #1F2933;
   font-weight: 900; font-size: 18px;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -271,7 +287,7 @@ a.sb-item { text-decoration: none; }
 #sb-owner { display: none; }
 body.is-owner #sb-owner { display: flex; }
 /* 業主在 /owner/ 授權的權限：沒有的功能就藏起按鈕 */
-body.no-parking .btn-toggle, body.no-maint .btn-maint,
+body.no-parking.no-maint .btn-manage, body.no-parking.no-maint .manage-hint,
 body.no-clear #btn-clear-log, body.no-export #btn-export { display: none; }
 .sb-item svg { flex-shrink: 0; opacity: .75; transition: opacity .15s; }
 .sb-item:hover { background: var(--sb-hover); color: var(--sb-ink); }
@@ -289,7 +305,7 @@ body.no-clear #btn-clear-log, body.no-export #btn-export { display: none; }
 }
 .sb-badge {
   display: none; min-width: 18px; height: 18px;
-  background: var(--taken); color: #fff;
+  background: var(--taken-s); color: #fff;
   border-radius: 9px; font-size: 10px; font-weight: 700;
   text-align: center; line-height: 18px; padding: 0 5px;
   margin-left: auto;
@@ -395,7 +411,7 @@ body.no-clear #btn-clear-log, body.no-export #btn-export { display: none; }
 }
 #btn-menu {
   display: none;
-  width: 34px; height: 34px; border-radius: var(--r-sm);
+  width: 34px; height: 40px; border-radius: var(--r-sm);
   border: 1px solid var(--border); background: var(--sf2);
   cursor: pointer; align-items: center; justify-content: center;
   color: var(--ink-2); flex-shrink: 0;
@@ -409,6 +425,7 @@ body.no-clear #btn-clear-log, body.no-export #btn-export { display: none; }
   margin-left: auto;
   display: flex; align-items: center; gap: 8px;
 }
+.top-live-dot.bad { background: var(--taken) !important; animation: none !important; box-shadow: none !important; }
 .top-live-dot {
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--free); flex-shrink: 0;
@@ -434,59 +451,43 @@ body.no-clear #btn-clear-log, body.no-export #btn-export { display: none; }
   display: none; align-items: center; gap: 10px;
 }
 .banner.show { display: flex; }
-#full-banner  { background: rgba(214,69,69,.06); border: 1px solid rgba(214,69,69,.2); color: var(--taken); }
-#device-banner { background: rgba(214,69,69,.06); border: 1px solid rgba(214,69,69,.2); color: var(--taken); }
+#full-banner  { background: rgba(214,69,69,.06); border: 1px solid rgba(214,69,69,.2); color: var(--taken-t); }
+#device-banner { background: rgba(214,69,69,.06); border: 1px solid rgba(214,69,69,.2); color: var(--taken-t); }
 #alert-banner { background: rgba(245,183,0,.06); border: 1px solid rgba(245,183,0,.3); color: #92650A; }
 body.dark #alert-banner { color: var(--brand); }
 
 /* ── KPI Grid ───────────────────────────────────────────────────── */
 .kpi-grid {
   display: grid;
-  grid-template-columns: auto 1fr 1fr 1fr;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
   gap: 14px;
   margin-bottom: 20px;
   align-items: stretch;
 }
 
-/* Ring card */
+/* 儀表：和使用者頁的停車場同一塊深色面板 */
 .ring-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-lg); padding: 20px 22px;
-  display: flex; align-items: center; gap: 18px;
-  box-shadow: var(--sh-xs);
-  transition: background .25s, border-color .25s, box-shadow .15s;
-  min-width: 200px;
+  --glow: #3FE0C8; --glow-s: rgba(63,224,200,.6); --seg-off: #3A495A; --taken: #EF6A6A;
+  background: #131C27 linear-gradient(168deg, #1B2735, #131C27 55%, #0C131C); color: #EDF2F8;
+  border-radius: var(--r-lg); padding: 18px 20px; min-width: 0;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 18px 40px -26px rgba(13,22,33,.8);
 }
-.ring-card:hover { box-shadow: var(--sh-sm); }
-.ring-svg-wrap {
-  position: relative; flex-shrink: 0; width: 84px; height: 84px;
-}
-.ring-svg-wrap svg { width: 84px; height: 84px; transform: rotate(-90deg); }
-#ring-circle {
-  fill: none; stroke-width: 8;
-  stroke-linecap: round;
-  transition: stroke-dasharray .5s cubic-bezier(.4,0,.2,1), stroke .35s;
-}
-#ring-track {
-  fill: none; stroke-width: 8; stroke: var(--border);
-}
-.ring-center {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center; flex-direction: column;
-}
-#ring-pct {
-  font-size: 17px; font-weight: 800; letter-spacing: -.5px; color: var(--ink);
-  line-height: 1;
-}
-.ring-pct-lbl {
-  font-size: 9px; font-weight: 600; color: var(--ink-3); margin-top: 1px;
-  text-transform: uppercase; letter-spacing: .4px;
-}
-.ring-info { min-width: 0; }
-/* AI 摘要：對話框（尖角指向「AI 摘要」按鈕） */
-.ai-row { margin-bottom: 16px; }
-.ai-btn { padding: 9px 18px; border: 0; border-radius: 10px; background: #F5B700; color: #1F2933; font-weight: 700; font-size: 14px; cursor: pointer; }
-.ai-btn:disabled { opacity: .6; cursor: default; }
+.ring-top { display: flex; align-items: flex-end; gap: 12px; }
+.ring-use { margin-left: auto; font-size: 13px; color: #A9B7C7; display: flex; align-items: baseline; gap: 6px; }
+.ring-use b { font: 600 24px/1 var(--f-num); color: #EDF2F8; }
+.ring-sub-row { display: flex; justify-content: space-between; font-size: 13px; color: #A9B7C7; }
+.ring-sub-row b { color: #EDF2F8; }
+/* 光條：一段就是一格車位，順序和停車場一樣 */
+.segs{display:flex;gap:5px}
+.segs i{flex:1;height:8px;border-radius:3px;background:var(--seg-off);transition:background .5s,box-shadow .5s,transform .5s}
+.segs i:nth-child(5){margin-left:9px}
+.segs .free{background:var(--glow);box-shadow:0 0 14px -1px var(--glow-s)}
+.segs .taken{background:var(--taken);opacity:.9}
+.segs .held,.segs .myheld{background:var(--paint,#F5B700)}
+.segs .off{background:none;box-shadow:inset 0 0 0 1.5px var(--seg-off)}
+.ai-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-xs); min-width: 0; }
+.aiChips button:disabled { opacity: .6; cursor: default; }
 .ai-ans{position:relative;align-self:stretch;min-width:0;padding:34px 16px 14px;border-radius:16px;border:1px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,rgba(245,183,0,.85),var(--border) 55%) border-box;box-shadow:0 6px 20px rgba(245,183,0,.10),0 2px 6px rgba(0,0,0,.06);font-size:14px;line-height:1.7;color:var(--ink);overflow-wrap:anywhere;animation:aiIn .3s ease-out}
 .ai-ans:empty{display:none}
 .ai-ans::before{content:"";position:absolute;top:-7px;left:26px;width:12px;height:12px;background:var(--surface);border-left:1px solid rgba(245,183,0,.85);border-top:1px solid rgba(245,183,0,.85);transform:rotate(45deg)}
@@ -501,24 +502,25 @@ body.dark #alert-banner { color: var(--brand); }
 .ai-ans .aiBody.live::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:#F5B700;animation:aiCaret .8s steps(1) infinite}
 .ai-ans .aiSpeak{position:absolute;top:6px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:transparent;font-size:15px;line-height:30px;cursor:pointer;opacity:.75}
 .ai-ans .aiSpeak:hover{opacity:1;background:rgba(245,183,0,.15)}
-.aiAsk{display:flex;gap:8px;align-self:stretch;margin-top:8px}
-.aiAsk input{flex:1;min-width:0;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font:inherit;font-size:16px}
-.aiAsk input:focus{outline:none;border-color:#F5B700;box-shadow:0 0 0 3px rgba(245,183,0,.2)}
-.aiAsk button{flex:none;width:44px;border:0;border-radius:12px;background:#F5B700;color:#1F2933;font-size:16px;font-weight:800;cursor:pointer}
+.aiAsk{display:flex;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--border);background:var(--sf2)}
+.aiAsk:focus-within{border-color:#F5B700;box-shadow:0 0 0 3px rgba(245,183,0,.2)}
+.aiAsk input{flex:1;min-width:0;padding:8px 10px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px}
+.aiAsk input:focus{outline:none}
+.aiAsk button{flex:none;width:42px;height:42px;border:0;border-radius:9px;background:var(--solid);color:#fff;font-size:16px;font-weight:800;cursor:pointer}
 .aiAsk button:disabled{opacity:.6;cursor:default}
 .ai-ans button.aiSpot{cursor:pointer}
 .aiChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.aiChips button{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:13px;cursor:pointer}
+.aiChips[hidden]{display:none}
+.aiChips button{min-height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:13px;cursor:pointer}
 .aiChips button:hover{border-color:#F5B700}
-.aiAsk .aiMic{background:var(--border);color:var(--ink)}
-.aiAsk .aiMic.rec{background:var(--taken);color:#fff;animation:aiGlow 1.2s ease-out infinite}
+.aiAsk .aiMic{background:none;color:var(--ink-3)}
+.aiAsk .aiMic.rec{background: var(--taken-s);color:#fff;animation:aiGlow 1.2s ease-out infinite}
 .spot-card.ai-hl{outline:3px solid #F5B700;outline-offset:2px}
 @keyframes aiCaret{50%{opacity:0}}
 .ai-ans.notice::after{content:"AI 提醒"}
 .ai-ans.local::after{content:"快速摘要";background:var(--border);color:var(--ink)}
 .ai-ans.report::after{content:"AI 日報"}
 .ai-ans .aiBody{white-space:pre-line}
-.ai-btn2{margin-left:8px;background:transparent;border:1.5px solid #F5B700;color:var(--ink)}
 .ai-ans .aiCopy{position:absolute;top:6px;right:42px;height:30px;padding:0 10px;border:0;border-radius:15px;background:transparent;color:var(--ink-3);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .ai-ans .aiCopy:hover{background:rgba(245,183,0,.15);color:var(--ink)}
 /* 進場熱度：近 7 天 × 24 小時 */
@@ -531,57 +533,10 @@ body.dark #alert-banner { color: var(--brand); }
 @keyframes aiGlow{40%{box-shadow:0 0 0 4px rgba(245,183,0,.35)}}
 @keyframes aiIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes aiDot{0%,80%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-4px);opacity:1}}
-.ring-free-num {
-  font-size: 34px; font-weight: 900; line-height: 1;
-  letter-spacing: -.8px; color: var(--free);
-  transition: color .3s;
-}
-.ring-free-num.full { color: var(--taken); }
-.ring-free-lbl { font-size: 12px; color: var(--ink-3); font-weight: 500; margin-top: 3px; }
-.ring-sub-row { display: flex; gap: 14px; margin-top: 10px; }
-.ring-sub-item { font-size: 11px; color: var(--ink-3); display: flex; align-items: center; gap: 4px; }
-.ring-sub-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.ring-free-num { font: 700 58px/.82 var(--f-num); letter-spacing: -.02em; color: #EDF2F8; font-variant-numeric: tabular-nums; }
+.ring-free-num.full { color: #FF9C9C; }
+.ring-free-lbl { font-size: 15px; font-weight: 700; }
 
-/* Stat cards */
-.kpi-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-lg); padding: 20px 20px 18px;
-  display: flex; flex-direction: column; justify-content: space-between;
-  box-shadow: var(--sh-xs);
-  transition: background .25s, border-color .25s, box-shadow .15s;
-  min-height: 108px;
-}
-.kpi-card:hover { box-shadow: var(--sh-sm); }
-.kpi-card-top {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-}
-.kpi-icon {
-  width: 38px; height: 38px; border-radius: var(--r-sm);
-  display: flex; align-items: center; justify-content: center; font-size: 19px;
-  flex-shrink: 0;
-}
-.ki-free  { background: rgba(42,157,143,.1); }
-.ki-amber { background: rgba(245,183,0,.12); }
-.ki-gray  { background: var(--sf2); border: 1px solid var(--border); }
-.kpi-val  {
-  font-size: 32px; font-weight: 800; line-height: 1.05; letter-spacing: -.6px;
-  transition: color .3s;
-}
-.kv-free  { color: var(--free); }
-.kv-taken { color: var(--taken); }
-.kv-amber { color: var(--brand); }
-.kv-ink   { color: var(--ink); }
-.kpi-lbl  { font-size: 11.5px; font-weight: 500; color: var(--ink-3); margin-top: 5px; }
-.kpi-bar  {
-  height: 3px; border-radius: 2px; background: var(--border);
-  overflow: hidden; margin-top: 12px;
-}
-.kpi-bar-fill {
-  height: 100%; border-radius: 2px; background: var(--free);
-  transition: width .5s cubic-bezier(.4,0,.2,1), background .3s;
-}
-.kpi-bar-fill.warn { background: var(--brand); }
-.kpi-bar-fill.over { background: var(--taken); }
 
 /* ── Panel ──────────────────────────────────────────────────────── */
 .panel {
@@ -631,20 +586,20 @@ canvas#usage-chart { width: 100%; height: 150px; display: block; cursor: crossha
   border-radius: var(--r-md);
   border: 1px solid transparent;
   overflow: hidden;
-  min-height: 140px;
+  min-height: 112px;
   display: flex; flex-direction: column;
   position: relative;
   transition: transform .15s, box-shadow .15s, background .25s, border-color .25s;
 }
 .spot-card:not(.dis):not(.loading) { cursor: pointer; }
 .spot-card:not(.dis):not(.loading):hover { transform: translateY(-2px); box-shadow: var(--sh-md); }
-.spot-card.free   { background: rgba(42,157,143,.05); border-color: rgba(42,157,143,.25); }
-.spot-card.taken  { background: rgba(214,69,69,.05);  border-color: rgba(214,69,69,.25); }
+/* 空位才發光；有車的格子退到後面，掃一眼就看得出差別 */
+.spot-card.free   { background: linear-gradient(0deg, rgba(31,181,160,.17), rgba(31,181,160,.02) 70%), var(--surface); border-color: rgba(31,181,160,.38); }
+.spot-card.taken  { background: var(--sf2); border-color: var(--border); }
 .spot-card.dis    { background: var(--sf2); border-color: var(--border); }
 .spot-card.held   { background: rgba(245,183,0,.06); border-color: rgba(245,183,0,.4); }
 .spot-card.held    .sc-accent     { background: var(--brand); }
 .spot-card.held    .sc-label      { color: #A87700; }
-.spot-card.held    .sc-status-dot { background: var(--brand); }
 .spot-card.held    .sc-pill       { background: rgba(245,183,0,.16); color: #8A6200; }
 body.dark .spot-card.held .sc-label, body.dark .spot-card.held .sc-pill { color: var(--brand); }
 .spot-card.loading{ background: var(--sf2); border-color: var(--border); animation: shimmer 1.5s ease infinite; }
@@ -652,11 +607,12 @@ body.dark .spot-card.held .sc-label, body.dark .spot-card.held .sc-pill { color:
 
 /* 3px accent bar top */
 .sc-accent {
-  height: 3px; width: 100%; flex-shrink: 0;
+  position: absolute; left: 14%; right: 14%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0;
   transition: background .25s;
 }
-.spot-card.free    .sc-accent { background: var(--free); }
-.spot-card.taken   .sc-accent { background: var(--taken); }
+.spot-card.free    .sc-accent { background: #1FB5A0; box-shadow: 0 0 14px 1px rgba(31,181,160,.6); }
+body.dark .spot-card.free .sc-accent { background: #3FE0C8; }
+.spot-card.taken   .sc-accent { background: var(--taken); opacity: .55; }
 .spot-card.dis     .sc-accent { background: var(--ink-3); opacity: .35; }
 .spot-card.loading .sc-accent { background: var(--border); }
 
@@ -670,40 +626,26 @@ body.dark .spot-card.held .sc-label, body.dark .spot-card.held .sc-pill { color:
   margin-bottom: 8px;
 }
 .sc-label {
-  font-size: 24px; font-weight: 900; line-height: 1; letter-spacing: -.5px;
+  font: 700 32px/.9 var(--f-num);
 }
-.spot-card.free    .sc-label { color: var(--free); }
-.spot-card.taken   .sc-label { color: var(--taken); }
+.spot-card.free    .sc-label { color: var(--free-t); }
+.spot-card.taken   .sc-label { color: var(--ink); }
 .spot-card.dis     .sc-label { color: var(--ink-3); }
 .spot-card.loading .sc-label { color: var(--border); }
 
-/* status dot */
-.sc-status-dot {
-  width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-top: 5px;
-}
-.spot-card.free    .sc-status-dot { background: var(--free); }
-.spot-card.taken   .sc-status-dot { background: var(--taken); animation: pulse-taken 2s infinite; }
-.spot-card.dis     .sc-status-dot { background: var(--ink-3); opacity: .4; }
-.spot-card.loading .sc-status-dot { background: var(--border); }
-@keyframes pulse-taken {
-  0%,100%{ box-shadow: 0 0 0 0 rgba(214,69,69,.5); }
-  50%    { box-shadow: 0 0 0 5px rgba(214,69,69,0); }
-}
 
 .sc-pill {
   display: inline-flex; align-items: center;
-  font-size: 10.5px; font-weight: 600;
-  padding: 3px 9px; border-radius: 20px;
+  align-self: flex-start; font-size: 12.5px; font-weight: 700;
+  padding: 3px 10px; border-radius: 20px;
 }
-.spot-card.free    .sc-pill { background: rgba(42,157,143,.12); color: var(--free); }
-.spot-card.taken   .sc-pill { background: rgba(214,69,69,.12);  color: var(--taken); }
+.spot-card.free    .sc-pill { background: rgba(42,157,143,.12); color: var(--free-t); }
+.spot-card.taken   .sc-pill { background: rgba(214,69,69,.12);  color: var(--taken-t); }
 .spot-card.dis     .sc-pill { background: var(--sf2); color: var(--ink-3); border: 1px solid var(--border); }
 .spot-card.loading .sc-pill { background: var(--border); color: transparent; min-width: 44px; }
 
-.sc-dur {
-  font-size: 10.5px; color: var(--ink-3); margin-top: 5px; flex: 1;
-  font-variant-numeric: tabular-nums;
-}
+.sc-for { font-size: 13px; font-weight: 500; margin-top: 8px; color: var(--ink-2); min-height: 17px; font-variant-numeric: tabular-nums; }
+.sc-for.long { color: var(--taken-t); }
 .sc-unstable {
   position: absolute; bottom: 9px; right: 9px;
   font-size: 9px; font-weight: 700;
@@ -712,17 +654,8 @@ body.dark .spot-card.held .sc-label, body.dark .spot-card.held .sc-pill { color:
 }
 body.dark .sc-unstable { background: rgba(245,183,0,.15); color: var(--brand); }
 
-.sc-actions { display: flex; gap: 5px; margin-top: 10px; }
-.btn-xs {
-  font-size: 10.5px; font-weight: 600; padding: 4px 9px;
-  border-radius: var(--r-sm); cursor: pointer;
-  border: 1px solid var(--border);
-  background: transparent; font-family: inherit; color: var(--ink-3);
-  transition: background .12s, color .12s, border-color .12s;
-}
-.btn-xs:hover       { background: var(--ink); border-color: var(--ink); color: #fff; }
-.btn-maint.on       { border-color: var(--free); color: var(--free); }
-.btn-maint.on:hover { background: var(--free); border-color: var(--free); color: #fff; }
+/* 整張卡片就是一個按鈕：點下去再選要做什麼 */
+.btn-manage { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: none; border-radius: inherit; cursor: pointer; }
 
 /* ── Flash ──────────────────────────────────────────────────────── */
 @keyframes flash-free  { 0%,100%{background:rgba(42,157,143,.05)} 40%{background:rgba(42,157,143,.22)} }
@@ -738,30 +671,24 @@ body.dark .sc-unstable { background: rgba(245,183,0,.15); color: var(--brand); }
 .log-title { font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
 .log-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .log-sel {
-  height: 34px; padding: 0 10px; border-radius: var(--r-sm);
+  height: 40px; padding: 0 10px; border-radius: var(--r-sm);
   border: 1px solid var(--border); background: var(--surface);
   color: var(--ink-2); font-family: inherit; font-size: 13px;
   cursor: pointer; outline: none;
   transition: background .25s, border-color .25s, color .25s;
 }
-.log-today {
-  font-size: 12px; color: var(--ink-3); white-space: nowrap;
-  background: var(--sf2); border: 1px solid var(--border);
-  border-radius: var(--r-sm); height: 34px; padding: 0 12px;
-  display: flex; align-items: center; font-weight: 500;
-}
 .btn-clear {
-  height: 34px; padding: 0 14px; border-radius: var(--r-sm);
+  height: 40px; padding: 0 14px; border-radius: var(--r-sm);
   border: 1px solid var(--border); background: var(--surface);
   font-family: inherit; font-size: 13px; font-weight: 500; color: var(--ink-3);
   cursor: pointer; transition: background .15s, color .15s, border-color .15s;
 }
 .btn-clear:hover {
   background: rgba(214,69,69,.06);
-  border-color: rgba(214,69,69,.3); color: var(--taken);
+  border-color: rgba(214,69,69,.3); color: var(--taken-t);
 }
 .btn-export {
-  height: 34px; padding: 0 16px; border-radius: var(--r-sm);
+  height: 40px; padding: 0 16px; border-radius: var(--r-sm);
   border: 1px solid var(--border); background: var(--surface);
   font-family: inherit; font-weight: 600; font-size: 13px; color: var(--ink-2);
   cursor: pointer; display: flex; align-items: center; gap: 6px;
@@ -783,8 +710,8 @@ body.dark .sc-unstable { background: rgba(245,183,0,.15); color: var(--brand); }
 .log-table td { padding: 11px 18px; font-size: 13px; border-bottom: 1px solid var(--border); color: var(--ink); }
 .log-table tr:last-child td { border-bottom: none; }
 .log-table tbody tr:hover td { background: var(--sf2); }
-.log-st.free  { color: var(--free);  font-weight: 600; }
-.log-st.taken { color: var(--taken); font-weight: 600; }
+.log-st.free  { color: var(--free-t);  font-weight: 600; }
+.log-st.taken { color: var(--taken-t); font-weight: 600; }
 .log-st.maint { color: var(--ink-2);  font-weight: 600; }
 .log-spots { position: relative; }
 .log-spots > summary { list-style: none; display: flex; align-items: center; }
@@ -800,11 +727,13 @@ body.dark .sc-unstable { background: rgba(245,183,0,.15); color: var(--brand); }
 .log-empty { text-align: center; padding: 60px 0; color: var(--ink-3); font-size: 14px; }
 
 /* ── Floor Plan ─────────────────────────────────────────────────── */
+/* 平面圖：和使用者頁同一座夜色停車場。變數在這裡換成深色，裡面的元件就會跟著變 */
 .floor-plan {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-lg); padding: 28px 28px 24px;
-  box-shadow: var(--sh-xs);
-  transition: background .25s, border-color .25s;
+  --ink: #EDF2F8; --ink-2: #C9D4E0; --ink-3: #A9B7C7; --border: rgba(255,255,255,.16); --sf2: rgba(255,255,255,.07);
+  --free-t: #9BF5E7; --taken-t: #FFA9A9; --amber-t: #F5B700;
+  color: var(--ink); background: #131C27 linear-gradient(168deg, #1B2735, #131C27 55%, #0C131C);
+  border-radius: 24px; padding: 24px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 26px 50px -30px rgba(13,22,33,.9);
 }
 .fp-zone-hd {
   display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
@@ -816,39 +745,35 @@ body.dark .sc-unstable { background: rgba(245,183,0,.15); color: var(--brand); }
   border-radius: 20px; padding: 2px 9px;
 }
 .fp-spots-row {
-  display: grid; grid-template-columns: repeat(4,1fr); gap: 12px;
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
 }
 .fp-spot {
-  border-radius: var(--r-md); border: 2px solid;
-  padding: 12px 10px 10px;
+  border: 0; border-left: 2px solid rgba(245,183,0,.5); background: none;
+  padding: 12px 6px 14px;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
-  cursor: pointer; position: relative; overflow: hidden;
+  cursor: pointer; position: relative; overflow: hidden; font: inherit; color: inherit; width: 100%;
   min-height: 170px; transition: transform .15s, box-shadow .15s, background .25s;
 }
+.fp-spot:last-child { border-right: 2px solid rgba(245,183,0,.5); }
 .fp-spot::after {
   content: ''; position: absolute;
-  top: 0; left: 8px; right: 8px; height: 3px;
-  border-radius: 0 0 3px 3px;
+  bottom: 0; left: 16%; right: 16%; height: 2px;
+  border-radius: 2px;
   transition: background .3s;
 }
-.fp-spot.free   { background: rgba(42,157,143,.05); border-color: rgba(42,157,143,.28); }
-.fp-spot.taken  { background: rgba(214,69,69,.05);  border-color: rgba(214,69,69,.28); }
-.fp-spot.dis    { background: var(--sf2); border-color: var(--border); opacity: .6; cursor: default; }
-.fp-spot.held   { background: rgba(245,183,0,.06); border-color: rgba(245,183,0,.4); }
+.fp-spot.free   { background: radial-gradient(85% 62% at 50% 100%, rgba(63,224,200,.34), rgba(63,224,200,.07) 62%, transparent); }
+.fp-spot.held   { background: repeating-linear-gradient(135deg, rgba(245,183,0,.12) 0 8px, transparent 8px 16px); }
 .fp-spot.held::after { background: var(--brand); }
-.fp-spot.held   .fp-spot-id   { color: #A87700; }
-.fp-spot.held   .fp-spot-pill { background: rgba(245,183,0,.16); color: #8A6200; }
-body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { color: var(--brand); }
-.fp-spot.loading{ background: var(--sf2); border-color: var(--border); animation: shimmer 1.5s ease infinite; }
-.fp-spot.free::after  { background: var(--free); }
-.fp-spot.taken::after { background: var(--taken); }
-.fp-spot:not(.dis):not(.loading):hover { transform: translateY(-3px); box-shadow: var(--sh-md); }
+.fp-spot.held .fp-spot-id, .fp-spot.held .fp-spot-pill { color: var(--amber-t); }
+.fp-spot.held .fp-spot-pill { background: rgba(245,183,0,.16); }
+.fp-spot.loading{ background: var(--sf2); animation: shimmer 1.5s ease infinite; }
+.fp-spot.free::after  { background: #6FF3DF; box-shadow: 0 0 12px 2px rgba(63,224,200,.75); }
+.fp-spot:not(.loading):hover { background-color: rgba(255,255,255,.06); }
 .fp-spot-id {
-  font-size: 16px; font-weight: 900; letter-spacing: -.4px;
-  align-self: flex-start; line-height: 1;
+  font: 700 26px/1 var(--f-num);
 }
-.fp-spot.free   .fp-spot-id { color: var(--free); }
-.fp-spot.taken  .fp-spot-id { color: var(--taken); }
+.fp-spot.free   .fp-spot-id { color: var(--free-t); }
+.fp-spot.taken  .fp-spot-id { color: var(--ink-2); }
 .fp-spot.dis    .fp-spot-id { color: var(--ink-3); }
 .fp-spot.loading .fp-spot-id { color: var(--border); }
 .fp-car-area {
@@ -856,13 +781,12 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
   width: 100%; padding: 4px 0;
 }
 .fp-spot-pill {
-  font-size: 10.5px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap;
 }
-.fp-spot.free   .fp-spot-pill { background: rgba(42,157,143,.12); color: var(--free); }
-.fp-spot.taken  .fp-spot-pill { background: rgba(214,69,69,.12);  color: var(--taken); }
+.fp-spot.free   .fp-spot-pill { background: rgba(42,157,143,.12); color: var(--free-t); }
+.fp-spot.taken  .fp-spot-pill { background: rgba(214,69,69,.12);  color: var(--taken-t); }
 .fp-spot.dis    .fp-spot-pill { background: var(--border); color: var(--ink-3); }
 .fp-spot.loading .fp-spot-pill { background: var(--border); color: transparent; min-width: 36px; }
-.fp-spot-dur { font-size: 10px; color: var(--ink-3); }
 .fp-lane {
   display: flex; align-items: center; gap: 14px; margin: 20px 0;
 }
@@ -875,13 +799,13 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
   font-size: 10px; font-weight: 700; color: var(--ink-3);
   letter-spacing: .6px; text-transform: uppercase; white-space: nowrap;
 }
-@keyframes fp-flash-free  { 0%,100%{background:rgba(42,157,143,.05)} 40%{background:rgba(42,157,143,.22)} }
-@keyframes fp-flash-taken { 0%,100%{background:rgba(214,69,69,.05)}  40%{background:rgba(214,69,69,.22)} }
+@keyframes fp-flash-free  { 40%{background-color:rgba(63,224,200,.35)} }
+@keyframes fp-flash-taken { 40%{background-color:rgba(239,106,106,.35)} }
 .fp-spot.flash-free  { animation: fp-flash-free  .8s ease; }
 .fp-spot.flash-taken { animation: fp-flash-taken .8s ease; }
 @media (max-width: 680px) {
-  .fp-spots-row { grid-template-columns: repeat(2,1fr); }
-  .fp-spot { min-height: 140px; }
+  .floor-plan { padding: 18px 12px; }
+  .fp-spot { min-height: 150px; }
 }
 
 /* ── Log analytics ──────────────────────────────────────────────── */
@@ -897,7 +821,7 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
 }
 .log-an-val { font-size: 24px; font-weight: 800; letter-spacing: -.5px; color: var(--ink); }
 .log-an-lbl { font-size: 11px; color: var(--ink-3); margin-top: 3px; font-weight: 500; }
-@media (max-width: 520px) { .log-analytics { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .log-toolbar { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .log-toolbar .log-sel { width: 100%; } .btn-export { justify-content: center; } .log-analytics { gap: 8px; } .log-an-card { padding: 12px; } .log-an-val { font-size: 19px; } }
 
 
 /* ── Section page header ────────────────────────────────────────── */
@@ -910,12 +834,9 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
 
 /* ── Responsive ─────────────────────────────────────────────────── */
 @media (max-width: 1100px) {
-  .kpi-grid { grid-template-columns: 1fr 1fr 1fr; }
-  .ring-card { grid-column: 1 / -1; }
 }
 @media (max-width: 820px) {
-  .kpi-grid { grid-template-columns: 1fr 1fr; }
-  .ring-card { grid-column: 1 / -1; }
+  .kpi-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
   #sidebar {
@@ -935,9 +856,6 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
 @media (max-width: 680px) {
   .content { padding: 18px 16px 40px; }
   .top-bar { padding: 0 16px; }
-  .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .ring-card { min-width: unset; flex-direction: column; align-items: flex-start; gap: 12px; }
-  .ring-sub-row { display: none; }
   .spots-layout { grid-template-columns: 1fr; gap: 20px; }
   .zone-sep { display: none; }
   .spots-grid { grid-template-columns: repeat(2, 1fr); }
@@ -949,25 +867,22 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
   .log-table td:nth-child(4) { display: none; }
 }
 @media (max-width: 440px) {
-  .kpi-grid { grid-template-columns: 1fr; }
-  .ring-card { flex-direction: row; }
+  .panel-meta { white-space: normal; }
 }
 
 /* Tab transition */
 .section.active { animation: tabFadeIn .2s ease; }
 @keyframes tabFadeIn { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:none} }
 
-.sc-sparkline { width:100%; height:20px; display:block; margin-top:8px; border-radius:3px; overflow:hidden; }
-
 .chart-range-btns { display:flex; gap:4px; }
 .chart-range-btn {
-  height:26px; padding:0 11px; border-radius:6px;
+  height:36px; padding:0 12px; border-radius:9px;
   border:1px solid var(--border); background:transparent;
-  font-family:inherit; font-size:11px; font-weight:600; color:var(--ink-3);
+  font-family:inherit; font-size:13px; font-weight:600; color:var(--ink-3);
   cursor:pointer; transition:background .12s,color .12s,border-color .12s;
 }
 .chart-range-btn:hover { border-color:var(--ink-3); color:var(--ink-2); }
-.chart-range-btn.active { background:var(--ink); border-color:var(--ink); color:var(--brand); }
+.chart-range-btn.active { background: var(--solid); border-color:var(--ink); color:var(--brand); }
 
 .fp-entrance {
   display:flex; align-items:center; justify-content:center; gap:10px;
@@ -993,13 +908,13 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
   cursor:pointer; font-family:inherit; color:var(--ink-3);
   position:relative; transition:color .15s;
 }
-.bn-item.active { color:var(--brand); }
+.bn-item.active { color:var(--amber-t); }
 .bn-item svg { opacity:.7; }
 .bn-item.active svg { opacity:1; }
 .bn-item-label { font-size:10px; font-weight:600; }
 .bn-badge {
   position:absolute; top:5px; right:calc(50% - 16px);
-  min-width:14px; height:14px; background:var(--taken); color:#fff;
+  min-width:14px; height:14px; background: var(--taken-s); color:#fff;
   border-radius:7px; font-size:8px; font-weight:700;
   text-align:center; line-height:14px; padding:0 3px; display:none;
 }
@@ -1010,6 +925,19 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
   #toast-wrap { bottom:calc(74px + env(safe-area-inset-bottom) + 8px); right:16px; }
 }
 .ic{display:inline-block;vertical-align:-0.15em;flex:none}
+/* 手機橫放時登入框比螢幕高：可以捲動，上面不會被切掉 */
+#login-overlay { overflow-y: auto; }
+.login-card { margin: auto; flex: none; max-width: min(400px, calc(100% - 32px)); }
+@media (max-height: 640px) { .login-card { padding-block: 24px; gap: 11px; } }
+.login-lang { position: absolute; top: 14px; right: 14px; color: var(--ink-3); }
+.fp-spot:focus-visible, .btn-manage:focus-visible, .modal button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+/* 按下去要有回應 */
+.modal { animation: pop .22s cubic-bezier(.2,.9,.3,1); }
+@keyframes pop { from { opacity: 0; transform: scale(.95) translateY(8px); } }
+.modal-ok, .modal-cancel, .btn-main, .chip-btn, .aiChips button, .btn-export, .btn-clear, .chart-range-btn { transition: transform .16s cubic-bezier(.2,.8,.2,1), background .15s; }
+.modal-ok:active, .modal-cancel:active, .btn-main:active, .chip-btn:active, .aiChips button:active, .btn-export:active, .btn-clear:active, .chart-range-btn:active, .spot-card:has(.btn-manage:active) { transform: scale(.97); }
+.modal-ok:not(.danger) { background: #F5B700; color: #0D1621; }
+@media (prefers-reduced-motion: reduce) { .modal { animation: none; } }
 </style>
 <script src="/i18n.js"></script>
 <script>window.ICON={building:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></svg>',tree:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-6"/><path d="M12 3l6 8h-3l4 5H5l4-5H6z"/></svg>',chart:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20V11M11 20V5M16 20v-6"/></svg>',mic:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',send:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',speaker:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>',copy:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',download:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',logout:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H4"/></svg>',trash:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',wrench:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',car:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16v-5l2-5h10l2 5v5"/><path d="M3 16h18v3H3zM6 19v2M18 19v2"/></svg>',check:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',key:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',alert:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>'};</script>
@@ -1017,13 +945,14 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
 <body>
 
 <!-- Modal ────────────────────────────────────────────────────────── -->
-<div class="modal-bg hidden" id="modal-bg">
+<div class="modal-bg hidden" id="modal-bg" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-msg">
   <div class="modal">
     <div class="modal-icon"  id="modal-icon"></div>
     <div class="modal-title" id="modal-title"></div>
     <div class="modal-msg"   id="modal-msg"></div>
     <div class="modal-btns">
       <button class="modal-cancel" id="modal-cancel">取消</button>
+      <button class="modal-cancel modal-alt" id="modal-alt" hidden></button>
       <button class="modal-ok"     id="modal-ok">確認</button>
     </div>
   </div>
@@ -1035,6 +964,7 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
 <!-- Login ────────────────────────────────────────────────────────── -->
 <div id="login-overlay">
   <div class="login-card">
+    <button type="button" data-lang class="login-lang"></button>
     <div class="login-logo">P</div>
     <div class="login-title">雲端載重智慧車位偵測</div>
     <div class="login-sub" id="login-sub">請以管理員身分登入</div>
@@ -1134,6 +1064,7 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
       <div class="top-bar-right">
         <div class="top-live-dot" id="top-live-dot" style="display:none"></div>
         <span id="last-sync">—</span>
+        <button type="button" data-lang style="margin-left:6px"></button>
       </div>
     </header>
 
@@ -1149,94 +1080,26 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
         <div class="kpi-grid">
           <!-- Ring card -->
           <div class="ring-card">
-            <div class="ring-svg-wrap">
-              <svg viewBox="0 0 100 100">
-                <circle id="ring-track" cx="50" cy="50" r="40"/>
-                <circle id="ring-circle" cx="50" cy="50" r="40"
-                  stroke="#2A9D8F" stroke-dasharray="0 251.33"/>
-              </svg>
-              <div class="ring-center">
-                <div id="ring-pct">0%</div>
-                <div class="ring-pct-lbl">使用</div>
-              </div>
-            </div>
-            <div class="ring-info">
+            <div class="ring-top">
               <div class="ring-free-num" id="kpi-free">–</div>
               <div class="ring-free-lbl">可用空位</div>
-              <div class="ring-sub-row">
-                <div class="ring-sub-item">
-                  <span class="ring-sub-dot" style="background:var(--free)"></span>
-                  室內 <span id="ring-indoor">–</span>
-                </div>
-                <div class="ring-sub-item">
-                  <span class="ring-sub-dot" style="background:var(--brand)"></span>
-                  室外 <span id="ring-outdoor">–</span>
-                </div>
-              </div>
+              <div class="ring-use"><b id="ring-pct">0%</b>使用率</div>
             </div>
+            <div class="segs" id="segs" role="img"></div>
+            <div class="ring-sub-row"><span>室內 <b id="ring-indoor">–</b> 空</span><span>室外 <b id="ring-outdoor">–</b> 空</span></div>
           </div>
-          <!-- Stat cards -->
-          <div class="kpi-card">
-            <div class="kpi-card-top">
-              <div>
-                <div class="kpi-val kv-ink" id="kpi-indoor">–</div>
-                <div class="kpi-lbl">室內空位</div>
-              </div>
-              <div class="kpi-icon ki-gray"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></svg></div>
-            </div>
-            <div class="kpi-bar"><div class="kpi-bar-fill" id="kpi-indoor-bar" style="width:0%"></div></div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-card-top">
-              <div>
-                <div class="kpi-val kv-ink" id="kpi-outdoor">–</div>
-                <div class="kpi-lbl">室外空位</div>
-              </div>
-              <div class="kpi-icon ki-gray"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-6"/><path d="M12 3l6 8h-3l4 5H5l4-5H6z"/></svg></div>
-            </div>
-            <div class="kpi-bar"><div class="kpi-bar-fill" id="kpi-outdoor-bar" style="width:0%"></div></div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-card-top">
-              <div>
-                <div class="kpi-val kv-amber" id="kpi-pct">–</div>
-                <div class="kpi-lbl">整體使用率</div>
-              </div>
-              <div class="kpi-icon ki-amber"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20V11M11 20V5M16 20v-6"/></svg></div>
-            </div>
-            <div class="kpi-bar"><div class="kpi-bar-fill" id="kpi-bar" style="width:0%"></div></div>
-          </div>
-        </div>
-
         <div class="ai-row">
-          <button class="ai-btn" id="ai-btn" type="button">AI 摘要</button><button class="ai-btn ai-btn2" id="ai-report" type="button">AI 日報</button>
+                    <form class="aiAsk" id="ai-ask"><input id="ai-q" maxlength="200" placeholder="問 AI：今天哪格最忙？" enterkeyhint="send" autocomplete="off" aria-label="問 AI 問題"><button type="button" class="aiMic" id="ai-mic" aria-label="語音提問"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" id="ai-ask-btn" aria-label="送出問題"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+          <div class="aiChips"><button id="ai-btn" type="button">現況摘要</button><button id="ai-report" type="button">今日日報</button></div>
+          <div class="aiChips" id="ai-chips" hidden></div>
           <div class="ai-ans" id="ai-ans" aria-live="polite"></div>
-          <form class="aiAsk" id="ai-ask"><input id="ai-q" maxlength="200" placeholder="什麼都能問，例如：今天哪格進出最頻繁？" enterkeyhint="send" autocomplete="off" aria-label="問 AI 問題"><button type="button" class="aiMic" id="ai-mic" aria-label="語音提問"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" id="ai-ask-btn" aria-label="送出問題"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
-          <div class="aiChips" id="ai-chips"></div>
         </div>
-
-        <!-- Chart -->
-        <div class="panel">
-          <div class="panel-hd">
-            <span class="panel-title">使用率趨勢</span>
-            <div style="display:flex;align-items:center;gap:12px">
-              <div class="chart-range-btns">
-                <button class="chart-range-btn active" data-range="24">24 小時</button>
-                <button class="chart-range-btn" data-range="72">3 天</button>
-                <button class="chart-range-btn" data-range="168">7 天</button>
-              </div>
-              <span class="panel-meta" style="display:flex;align-items:center;gap:5px">
-                <span class="legend-dash"></span>75% 警戒線
-              </span>
-            </div>
-          </div>
-          <canvas id="usage-chart"></canvas>
         </div>
 
         <!-- Spots -->
         <div class="panel">
           <div class="panel-hd">
-            <span class="panel-title">車位即時狀態</span>
+            <span class="panel-title">車位狀態</span><span class="panel-meta manage-hint">點車位可以更改</span>
           </div>
           <div class="spots-layout">
             <div>
@@ -1257,6 +1120,24 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
               <div class="spots-grid" id="grid-outdoor"></div>
             </div>
           </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="panel">
+          <div class="panel-hd">
+            <span class="panel-title">使用率趨勢</span>
+            <div style="display:flex;align-items:center;gap:12px">
+              <div class="chart-range-btns">
+                <button class="chart-range-btn active" data-range="24">24 小時</button>
+                <button class="chart-range-btn" data-range="72">3 天</button>
+                <button class="chart-range-btn" data-range="168">7 天</button>
+              </div>
+              <span class="panel-meta" style="display:flex;align-items:center;gap:5px">
+                <span class="legend-dash"></span>75% 警戒線
+              </span>
+            </div>
+          </div>
+          <canvas id="usage-chart" role="img" aria-label="使用率趨勢圖"></canvas>
         </div>
       </div>
 
@@ -1283,7 +1164,6 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
         <div class="log-hd">
           <span class="log-title">事件紀錄</span>
           <div class="log-toolbar">
-            <span class="log-today" id="log-today">今日 0 筆</span>
             <details class="log-spots" id="log-filter-spot">
               <summary class="log-sel" id="log-spot-sum">所有車位 ▾</summary>
               <div class="log-spots-pop">
@@ -1319,7 +1199,7 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
         <div class="section-hd">
           <div>
             <div class="section-hd-title">停車場平面圖</div>
-            <div class="section-hd-sub">即時車位俯視示意圖，點擊空格可切換狀態</div>
+            <div class="section-hd-sub">點車位可以更改狀態</div>
           </div>
         </div>
         <div class="floor-plan">
@@ -1463,7 +1343,7 @@ let   srvSkew      = 0;   // 伺服器時間 − 本機時間（.info/serverTime
 
 /* ── Modal ──────────────────────────────────────────────────────── */
 let _modalResolve = null;
-function showModal(title, msg, { okLabel='確認', danger=false, icon='' } = {}) {
+function showModal(title, msg, { okLabel='確認', danger=false, icon='', altLabel='' } = {}) {
   return new Promise(resolve => {
     _modalResolve = resolve;
     const iconEl = document.getElementById('modal-icon');
@@ -1473,24 +1353,30 @@ function showModal(title, msg, { okLabel='確認', danger=false, icon='' } = {})
     document.getElementById('modal-msg').textContent   = msg;
     const okBtn = document.getElementById('modal-ok');
     okBtn.textContent = okLabel;
+    const alt = document.getElementById('modal-alt');
+    alt.textContent = altLabel; alt.hidden = !altLabel;
     okBtn.className   = 'modal-ok' + (danger ? ' danger' : '');
     document.getElementById('modal-bg').classList.remove('hidden');
+    modalFocus(true, danger);
   });
 }
-document.getElementById('modal-ok').addEventListener('click', () => {
+// 對話框打開時，後面的畫面不能操作；關閉後回到原本的按鈕
+let _modalFrom = null;
+function modalFocus(open, danger) {
+  [...document.body.children].forEach(e => { if (e.id !== 'modal-bg' && e.id !== 'toast-wrap' && e.tagName !== 'SCRIPT') e.inert = open; });
+  if (open) { _modalFrom = document.activeElement; document.getElementById(danger ? 'modal-cancel' : 'modal-ok').focus(); }
+  else if (_modalFrom && _modalFrom.isConnected) _modalFrom.focus({ preventScroll: true });
+}
+function closeModal(v) {
+  if (!_modalResolve) return;
   document.getElementById('modal-bg').classList.add('hidden');
-  if (_modalResolve) { _modalResolve(true); _modalResolve = null; }
-});
-document.getElementById('modal-cancel').addEventListener('click', () => {
-  document.getElementById('modal-bg').classList.add('hidden');
-  if (_modalResolve) { _modalResolve(false); _modalResolve = null; }
-});
-document.getElementById('modal-bg').addEventListener('click', e => {
-  if (e.target === e.currentTarget) {
-    document.getElementById('modal-bg').classList.add('hidden');
-    if (_modalResolve) { _modalResolve(false); _modalResolve = null; }
-  }
-});
+  modalFocus(false);
+  const done = _modalResolve; _modalResolve = null; done(v);
+}
+document.getElementById('modal-ok').addEventListener('click', () => closeModal(true));
+document.getElementById('modal-alt').addEventListener('click', () => closeModal('alt'));
+document.getElementById('modal-cancel').addEventListener('click', () => closeModal(false));
+document.getElementById('modal-bg').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(false); });
 
 /* ── Toast ──────────────────────────────────────────────────────── */
 function toast(msg, type = 'info') {
@@ -1507,11 +1393,12 @@ function toast(msg, type = 'info') {
 }
 
 /* ── Dark mode ──────────────────────────────────────────────────── */
-let darkMode = localStorage.getItem('dark') === '1';
+let darkMode = false;
+try { darkMode = localStorage.getItem('dark') === '1'; } catch (e) {}   // 瀏覽器封鎖儲存時照樣能用
 applyDark();
 document.getElementById('btn-dark').addEventListener('click', () => {
   darkMode = !darkMode;
-  localStorage.setItem('dark', darkMode ? '1' : '0');
+  try { localStorage.setItem('dark', darkMode ? '1' : '0'); } catch (e) {}
   applyDark(); drawChart();
 });
 function applyDark() {
@@ -1520,7 +1407,7 @@ function applyDark() {
 }
 
 /* ── Sound ──────────────────────────────────────────────────────── */
-let soundOn = false;
+let soundOn = false, audioCtx = null;
 const sBtn = document.getElementById('btn-sound');
 sBtn.addEventListener('click', () => {
   soundOn = !soundOn;
@@ -1529,7 +1416,9 @@ sBtn.addEventListener('click', () => {
 function beep(freq, dur = 0.35) {
   if (!soundOn) return;
   try {
-    const ctx  = new (window.AudioContext || window.webkitAudioContext)();
+    // 共用一個音訊環境；每次都新開一個，響幾次後瀏覽器就不給聲音了
+    const ctx  = audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
     const osc  = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.connect(gain); gain.connect(ctx.destination);
@@ -1688,7 +1577,7 @@ function showSession(user) {
         .filter(([k, v]) => k !== 'lastSeen' && ['number', 'string', 'boolean'].includes(typeof v)).slice(0, 5));
     }, () => { S.hw.dev = {}; });
     pruneOld();
-    toast(`登入成功，歡迎回來（${myAccess && ROLE_NAME[myAccess.role] || ''}）`, 'ok');
+    if (S.signedInNow) toast(`登入成功，歡迎回來（${myAccess && ROLE_NAME[myAccess.role] || ''}）`, 'ok');
     emailEl.title = myAccess && myAccess.role === 'owner' && user.email.toLowerCase() !== OWNER_EMAIL ? '共同業主' : (myAccess && ROLE_NAME[myAccess.role]) || '';
   } else {
     overlay.classList.remove('hidden');
@@ -1741,7 +1630,7 @@ document.getElementById('login-btn').addEventListener('click', async () => {
         loginNotice = { text: '帳號已建立，但驗證信寄送失敗：' + authErr(e.code), resend: true };
       }
       await signOut(auth);
-    } else await signInWithEmailAndPassword(auth, email, pw);
+    } else { S.signedInNow = true; await signInWithEmailAndPassword(auth, email, pw); }
   } catch(e) {
     errEl.textContent = authErr(e.code);
     btn.disabled = false; btn.textContent = label;
@@ -1835,13 +1724,16 @@ function aiThinking(a, q, {hist, notice} = {}){
   a.classList.add("think"); a.classList.toggle("notice", !!notice); a.textContent = ""; a._tw = (a._tw || 0) + 1; aiQLine(a, q, hist);
   const d = document.createElement("div"); d.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>思考中…'; a.appendChild(d);
 }
+// AI 的資料用 indoor2 這種代號，畫面和人說的是 I2：問題先換成代號，回答再換回來
+const aiToKey = t => t.replace(/(?<![A-Za-z0-9])([IO])([1-4])(?![0-9A-Za-z])/gi, (_, z, n) => (z.toUpperCase() === "I" ? "indoor" : "outdoor") + n);
+const aiToLabel = t => t.replace(/(?:indoor|outdoor)[1-4]/g, label);
 const aiSay = t => window.SP_LANG === "en" ? t.replace(/indoor([1-4])/g, "indoor $1").replace(/outdoor([1-4])/g, "outdoor $1") : t.replace(/indoor([1-4])/g, "室內$1號").replace(/outdoor([1-4])/g, "室外$1號");
 function aiShow(a, text, {q, onSpot, typing, streaming, hist, notice} = {}){
   a.classList.remove("think"); a.classList.toggle("notice", !!notice); a.textContent = ""; const tw = a._tw = (a._tw || 0) + 1; aiQLine(a, q, hist);
   const body = document.createElement("div"); body.className = "aiBody" + (streaming ? " live" : ""); a.appendChild(body);
   const nodes = [];
   for (const s of text.split(/(indoor[1-4]|outdoor[1-4])/)) { if (!s) continue;
-    if (/^(indoor|outdoor)[1-4]$/.test(s)) { const c = document.createElement(onSpot ? "button" : "span"); c.className = "aiSpot"; c.textContent = s;
+    if (/^(indoor|outdoor)[1-4]$/.test(s)) { const c = document.createElement(onSpot ? "button" : "span"); c.className = "aiSpot"; c.textContent = label(s);
       if (onSpot) { c.type = "button"; c.onclick = () => onSpot(s); } nodes.push([c, null]); }
     else nodes.push([document.createTextNode(""), s]); }
   const done = () => { if (streaming || !("speechSynthesis" in window) || text === AI_FAIL.text) return;
@@ -1982,7 +1874,7 @@ async function askAi(onText, { q, notice, report } = {}) {
       const hist = aiHistText(), key = `${hist}\n${q}`;
       if (aiCache.qa[key]) return { text: aiCache.qa[key], cached: true };
       const text = await gen(`你是停車場管理助理，也能回答一般問題。跟這個停車場有關的問題，只根據下方資料回答，不要編造，資料中沒有就直接說資料中沒有；其他任何問題（生活、知識、聊天等）都可以用你的一般知識回答，但不要編造停車場的即時狀況。用繁體中文簡短回答（最多三句）。`
-        + (hist ? `先前對話（只用來理解代名詞，狀況以下方資料為準）：\n${hist}\n` : '') + `資料：${data}${aiStats()}\n管理者問題：「${q}」`);
+        + (hist ? `先前對話（只用來理解代名詞，狀況以下方資料為準）：\n${hist}\n` : '') + `資料：${data}${aiStats()}\n管理者問題：「${aiToKey(q)}」`);
       if (!text) return AI_FAIL;
       aiCache.qa[key] = text; return { text, cached: false };
     }
@@ -2010,7 +1902,7 @@ async function runAi(mode = {}) {
   aiShow(a, text, { q, hist, notice, onSpot: aiGoSpot, typing: r.cached }); a.classList.toggle('local', local);
   // 日報可以一鍵複製（貼到報告或群組）
   if (report && text !== AI_FAIL.text) { const c = document.createElement('button'); c.type = 'button'; c.className = 'aiCopy'; c.innerHTML = ICON.copy + ' 複製';
-    c.onclick = () => navigator.clipboard.writeText(text).then(() => toast('已複製日報', 'ok'), () => toast('複製失敗，請手動選取文字', 'err')); a.appendChild(c); }
+    c.onclick = () => navigator.clipboard.writeText(aiToLabel(text)).then(() => toast('已複製日報', 'ok'), () => toast('複製失敗，請手動選取文字', 'err')); a.appendChild(c); }
   btns.forEach(b => b.disabled = false); aiBusy = false;
 }
 document.getElementById('ai-btn').onclick = () => runAi();
@@ -2021,6 +1913,7 @@ function aiGoSpot(k) {
   c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('ai-hl'); setTimeout(() => c.classList.remove('ai-hl'), 1800);
 }
 document.getElementById('ai-ask').onsubmit = e => { e.preventDefault(); const i = document.getElementById('ai-q'), q = i.value.trim(); if (!q || aiBusy) return; i.value = ''; runAi({ q }); };
+document.getElementById('ai-q').addEventListener('focus', () => { document.getElementById('ai-chips').hidden = false; });
 aiChips(document.getElementById('ai-chips'), ['今天哪格進出最頻繁？', '哪個時段最忙？', '有需要處理的車位嗎？'], q => { if (!aiBusy) runAi({ q }); });
 aiVoice(document.getElementById('ai-mic'), document.getElementById('ai-q'), () => document.getElementById('ai-ask').requestSubmit());
 // 主動提醒（登入後）：只在「剛全滿／感測器開始頻繁切換／感測器離線或恢復」時說話；每台最多每分鐘一次
@@ -2077,6 +1970,7 @@ onValue(ref(db, '.info/connected'), snap => {
   if (on && !was && S.loaded) resync();
   document.getElementById('conn-dot').className    = 'sb-conn-dot ' + (on ? 'online pulse' : 'offline');
   document.getElementById('conn-text').textContent = on ? '已連線' : '離線';
+  renderDevice();
 });
 
 onValue(ref(db, 'admin/disabled'), snap => {
@@ -2121,6 +2015,8 @@ function subscribeEvents() {
       items.push({ ts: v.ts, key: v.key, label: evLabel(v), occ: !!v.occ, prev: !!v.prev });
     });
     S.eventLog = items.reverse();
+    S.lastEv = {}; S.eventLog.forEach(e => { if (!S.lastEv[e.key]) S.lastEv[e.key] = e; });   // 新到舊，第一筆就是最新
+    tickFor();
     renderLog(); drawChart(chartHoverX);
   });
 }
@@ -2138,29 +2034,34 @@ setInterval(() => { if (dbOnline) resync(); }, 60000);
 function devOff() { return S.loaded && dbOnline && (!devSeen || Date.now() + srvSkew - devSeen > DEV_TIMEOUT); }
 let devWasOff = null;
 function renderDevice() {
-  const off = devOff(), el = document.getElementById('device-banner');
+  const off = devOff(), offline = S.loaded && !dbOnline, el = document.getElementById('device-banner');
   devWasOff = off;
-  el.className   = 'banner' + (off ? ' show' : '');
-  el.textContent = !off ? '' : devSeen
+  el.className   = 'banner' + (off || offline ? ' show' : '');
+  document.getElementById('top-live-dot').classList.toggle('bad', off || offline);
+  el.textContent = offline ? '連線中斷：畫面是最後收到的資料，現在的更改會等恢復連線才送出。' : !off ? '' : devSeen
     ? `感測器離線：ESP32 已超過 10 秒沒有回報（最後回報 ${fmtTime(devSeen)}），車位狀態可能不是最新。`
     : '感測器尚未連線：還沒收到 ESP32 的回報，車位狀態可能不是最新。';
   tickSync();
 }
-function agoText() {
-  if (!dbOnline) return '離線';
-  if (devOff()) return '感測器離線';
-  const s = Math.max(1, Math.floor((Date.now() - lastSyncTs) / 1000));
-  return s < 60 ? `${s} 秒前確認` : `${Math.floor(s/60)} 分鐘前確認`;
+// 每格「已停／已空多久」：依事件紀錄，紀錄和目前狀態對不上就不顯示；停超過 12 小時標成久停
+const LONG_STAY = 12 * 3600000;
+function tickFor() {
+  document.querySelectorAll('[data-for]').forEach(el => {
+    const k = el.dataset.for, e = S.lastEv && S.lastEv[k], ok = S.loaded && !S.disabled[k] && !heldUntil(k) && e && e.occ === S.occupied[k];
+    const ms = ok ? Math.max(0, Date.now() + srvSkew - e.ts) : 0, m = Math.floor(ms / 60000), h = Math.floor(m / 60);
+    const long = ok && e.occ && ms >= LONG_STAY;
+    const t = !ok ? '' : `${long ? '久停' : e.occ ? '已停' : '已空'} ${m < 1 ? '不到 1 分鐘' : h < 1 ? `${m} 分鐘` : h < 24 ? `${h} 小時 ${m % 60} 分` : `${Math.floor(h / 24)} 天 ${h % 24} 小時`}`;
+    if (el._t !== t) { el._t = t; el.textContent = t; el.classList.toggle('long', long); }
+  });
 }
 function tickSync() {
+  tickFor();
   if (!lastSyncTs) return;
   const el = document.getElementById('last-sync');
   const s  = Math.max(1, Math.floor((Date.now() - lastSyncTs) / 1000));
   el.textContent = !dbOnline ? `離線・最後更新 ${fmtTime(lastSyncTs).slice(0, 5)}`
     : devOff() ? (devSeen ? `感測器離線・最後回報 ${fmtTime(devSeen).slice(0, 5)}` : '感測器尚未連線')
     : s < 60 ? `${s} 秒前更新` : `${Math.floor(s/60)} 分鐘前更新`;
-  const a = agoText();
-  document.querySelectorAll('[data-ago]').forEach(e => { e.textContent = a; });
 }
 
 /* ── Timers ─────────────────────────────────────────────────────── */
@@ -2230,30 +2131,6 @@ function countUp(el, fromVal, toVal, suffix='', dur=480) {
 }
 
 /* ── Sparkline ──────────────────────────────────────────────────── */
-function drawSparkline(canvas, history, currentOcc) {
-  if (!canvas) return;
-  const dpr = window.devicePixelRatio||1;
-  const rect = canvas.getBoundingClientRect();
-  const W = rect.width || 80, H = 20;
-  canvas.width = W*dpr; canvas.height = H*dpr;
-  const ctx = canvas.getContext('2d');
-  ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H);
-  const DARK = document.body.classList.contains('dark');
-  const data = history && history.length ? history.slice(-12) : [{occ:currentOcc}];
-  const bw = W / data.length;
-  data.forEach((d,i) => {
-    const x = i*bw;
-    const barH = d.occ ? H*0.7 : H*0.35;
-    const y = H - barH;
-    ctx.fillStyle = d.occ
-      ? (DARK?'rgba(214,69,69,.55)':'rgba(214,69,69,.45)')
-      : (DARK?'rgba(42,157,143,.55)':'rgba(42,157,143,.45)');
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(x+1,y,bw-2,barH,2);
-    else ctx.rect(x+1,y,bw-2,barH);
-    ctx.fill();
-  });
-}
 
 /* ── Render ─────────────────────────────────────────────────────── */
 function renderAll() { renderKPI(); renderSpots(); renderLog(); renderAlerts(); renderMap(); }
@@ -2265,18 +2142,11 @@ function renderKPI() {
   const pct  = S.loaded ? usePct(ALL) : 0;   // 使用率＝有車 ÷ 可用車位（不含維修中，同使用者網頁）
   const full = S.loaded && free === 0;
 
-  // Ring chart
-  const CIRC = 251.33;
-  const ringEl = document.getElementById('ring-circle');
-  if (ringEl) {
-    const filled = S.loaded ? (CIRC * pct / 100) : 0;
-    ringEl.style.strokeDasharray = `${filled} ${CIRC}`;
-    // Color based on occupancy
-    let ringColor = '#2A9D8F';
-    if (pct >= 100) ringColor = '#D64545';
-    else if (pct >= 75) ringColor = '#F5B700';
-    ringEl.style.stroke = ringColor;
-  }
+  // 光條：只改 class，顏色才會平順地變
+  const segs = document.getElementById('segs');
+  if (!segs.children.length) segs.innerHTML = ALL.map(() => '<i></i>').join('');
+  ALL.forEach((k, i) => { const c = !S.loaded ? '' : S.disabled[k] ? 'off' : S.occupied[k] ? 'taken' : heldUntil(k) ? 'held' : 'free'; if (segs.children[i].className !== c) segs.children[i].className = c; });
+  segs.setAttribute('aria-label', S.loaded ? `${ALL.filter(isFree).map(label).join('、')} 是空位` : '讀取中');
   const ringPctEl = document.getElementById('ring-pct');
   if (ringPctEl) {
     if (S.loaded) { countUp(ringPctEl, prevKPI.pct, pct, '%'); }
@@ -2296,42 +2166,8 @@ function renderKPI() {
   const roEl = document.getElementById('ring-outdoor');
   if (roEl) roEl.textContent = S.loaded ? oF : '–';
 
-  // Stat cards
-  const indoorEl = document.getElementById('kpi-indoor');
-  if (indoorEl) {
-    if (S.loaded) { countUp(indoorEl, prevKPI.indoor, iF); prevKPI.indoor = iF; }
-    else indoorEl.textContent = '–';
-  }
-  const outdoorEl = document.getElementById('kpi-outdoor');
-  if (outdoorEl) {
-    if (S.loaded) { countUp(outdoorEl, prevKPI.outdoor, oF); prevKPI.outdoor = oF; }
-    else outdoorEl.textContent = '–';
-  }
-  const pctEl = document.getElementById('kpi-pct');
-  if (pctEl) {
-    if (S.loaded) { countUp(pctEl, prevKPI.pct, pct, '%'); prevKPI.pct = pct; }
-    else pctEl.textContent = '–';
-  }
   if (S.loaded) prevKPI.pct = pct;
 
-  // Bars
-  const bar = document.getElementById('kpi-bar');
-  if (bar) {
-    bar.style.width = pct + '%';
-    bar.className = 'kpi-bar-fill' + (pct >= 100 ? ' over' : pct >= 75 ? ' warn' : '');
-  }
-  const iBar = document.getElementById('kpi-indoor-bar');
-  if (iBar) {
-    const iPct  = usePct(INDOOR);
-    iBar.style.width = iPct + '%';
-    iBar.className = 'kpi-bar-fill' + (iPct >= 100 ? ' over' : iPct >= 75 ? ' warn' : '');
-  }
-  const oBar = document.getElementById('kpi-outdoor-bar');
-  if (oBar) {
-    const oPct  = usePct(OUTDOOR);
-    oBar.style.width = oPct + '%';
-    oBar.className = 'kpi-bar-fill' + (oPct >= 100 ? ' over' : oPct >= 75 ? ' warn' : '');
-  }
 }
 
 function renderSpots() {
@@ -2341,18 +2177,22 @@ function renderSpots() {
   document.getElementById('outdoor-count').textContent = `${S.loaded?oF:'–'} / ${usableOf(OUTDOOR).length} 空`;
   buildGrid('grid-indoor',  INDOOR);
   buildGrid('grid-outdoor', OUTDOOR);
+  tickFor();
 }
 
+// 重畫會換掉所有按鈕，記住鍵盤停在哪一顆，畫完放回去
+function focusKeeper(g) {
+  const f = document.activeElement, c = g.contains(f) && f.closest('[data-key]');
+  if (!c) return () => {};
+  const i = [...c.querySelectorAll('button')].indexOf(f);
+  return () => { const n = g.querySelector(`[data-key="${c.dataset.key}"]`), t = n && (i < 0 ? n : n.querySelectorAll('button')[i]); if (t) t.focus({ preventScroll: true }); };
+}
 function buildGrid(id, keys) {
-  const g = document.getElementById(id);
+  const g = document.getElementById(id), refocus = focusKeeper(g);
   g.innerHTML = '';
   keys.forEach(k => {
     const card = buildCard(k);
     g.appendChild(card);
-    requestAnimationFrame(() => {
-      const spark = card.querySelector('.sc-sparkline');
-      if (spark) drawSparkline(spark, S.spotHistory[k], S.occupied[k]);
-    });
     if (flashKeys.has(k)) {
       const cls = 'flash-' + (S.occupied[k] ? 'taken' : 'free');
       setTimeout(() => {
@@ -2362,6 +2202,7 @@ function buildGrid(id, keys) {
       flashKeys.delete(k);
     }
   });
+  refocus();
 }
 
 function buildCard(key) {
@@ -2376,7 +2217,6 @@ function buildCard(key) {
   else           cls = 'spot-card free';
 
   const status = !S.loaded ? '讀取中' : dis ? '維修中' : occ ? '有車' : held ? `保留到 ${fmtTime(held).slice(0, 5)}` : '空位';
-  const mCls   = 'btn-xs btn-maint' + (dis ? ' on' : '');
 
   const card = document.createElement('div');
   card.className = cls; card.dataset.key = key;
@@ -2385,55 +2225,34 @@ function buildCard(key) {
     <div class="sc-body">
       <div class="sc-top-row">
         <div class="sc-label">${lbl}</div>
-        <div class="sc-status-dot"></div>
       </div>
       <div class="sc-pill">${status}</div>
-      ${S.loaded ? `<div class="sc-dur" data-ago>${agoText()}</div>` : '<div class="sc-dur"></div>'}
+      <div class="sc-for" data-for="${key}"></div>
       ${unst ? '<div class="sc-unstable">不穩</div>' : ''}
-      <div class="sc-actions">
-        <button class="btn-xs btn-toggle">切換</button>
-        <button class="${mCls}">${dis ? '恢復' : '停用'}</button>
-      </div>
-      <canvas class="sc-sparkline"></canvas>
-    </div>`;
+    </div>
+    ${S.loaded ? `<button type="button" class="btn-manage" aria-label="${lbl} ${status}，更改狀態"></button>` : ''}`;
 
-  card.querySelector('.btn-toggle').addEventListener('click', async e => {
-    e.stopPropagation();
-    if (!S.loaded || denied('parking')) return;
-    const ok = await showModal(
-      `切換車位 ${lbl}`,
-      `確認將車位 ${lbl} 切換為「${occ ? '空位' : '有車'}」？`,
-      { icon: occ ? 'check' : 'car' }
-    );
-    if (!ok) return;
-    set(ref(db, `parking/${key}`), occ ? '0' : '1')
-      .then(() => toast(`車位 ${lbl} 已切換為${occ?'空位':'有車'}`, 'ok'))
-      .catch(err => toast('寫入失敗：' + err.message, 'err'));
-  });
-
-  card.querySelector('.btn-maint').addEventListener('click', async e => {
-    e.stopPropagation();
-    if (denied('maint')) return;
-    if (dis) {
-      const ok = await showModal(`恢復車位 ${lbl}`, `確認恢復車位 ${lbl} 為正常狀態？`, { icon:'wrench' });
-      if (!ok) return;
-      Promise.all([set(ref(db, `admin/disabled/${key}`), null), logMaint(key, false)])
-        .then(() => toast(`車位 ${lbl} 已恢復`, 'ok'))
-        .catch(err => toast('寫入失敗：' + err.message, 'err'));
-    } else {
-      const ok = await showModal(
-        `停用車位 ${lbl}`,
-        `確認將車位 ${lbl} 設為「維修中」？\n（不影響感測器資料）`,
-        { okLabel:'停用', danger:true, icon:'wrench' }
-      );
-      if (!ok) return;
-      Promise.all([set(ref(db, `admin/disabled/${key}`), true), logMaint(key, true)])
-        .then(() => toast(`車位 ${lbl} 已設為維修中`, 'ok'))
-        .catch(err => toast('寫入失敗：' + err.message, 'err'));
-    }
-  });
-
+  const b = card.querySelector('.btn-manage');
+  if (b) b.addEventListener('click', () => manageSpot(key));
   return card;
+}
+
+// 點車位（總覽卡片與平面圖共用）：選一個動作就執行，不再多問一次
+async function manageSpot(key) {
+  if (!S.loaded) return;
+  const lbl = label(key), occ = S.occupied[key], dis = S.disabled[key], held = heldUntil(key);
+  const fail = err => toast('寫入失敗：' + err.message, 'err');
+  const acts = [];
+  if (!dis && can('parking')) acts.push([occ ? '改成空位' : '改成有車', () => set(ref(db, `parking/${key}`), occ ? '0' : '1')
+    .then(() => toast(`車位 ${lbl} 已改成${occ ? '空位' : '有車'}`, 'ok'), fail)]);
+  if (can('maint')) acts.push(dis
+    ? ['恢復使用', () => set(ref(db, `admin/disabled/${key}`), null).then(() => logMaint(key, false)).then(() => toast(`車位 ${lbl} 已恢復`, 'ok')).catch(fail)]
+    : ['設為維修中', () => set(ref(db, `admin/disabled/${key}`), true).then(() => logMaint(key, true)).then(() => toast(`車位 ${lbl} 已設為維修中`, 'ok')).catch(fail)]);
+  if (!acts.length) { denied(dis ? 'maint' : 'parking'); return; }
+  const now = dis ? '維修中' : occ ? '有車' : held ? `保留到 ${fmtTime(held).slice(0, 5)}` : '空位';
+  const pick = await showModal(`車位 ${lbl}`, `目前：${now}`, { okLabel: acts[0][0], altLabel: acts[1] && acts[1][0] });
+  if (!pick || denied(dis || (pick === 'alt') || !can('parking') ? 'maint' : 'parking')) return;
+  acts[pick === 'alt' ? 1 : 0][1]();
 }
 
 // 事件紀錄目前的篩選結果（表格與 CSV 匯出共用）
@@ -2465,8 +2284,9 @@ const evAfter  = e => e.maint ? (e.on ? '維修中' : '恢復正常') : (e.occ ?
 const evBefore = e => e.maint ? (e.on ? '正常' : '維修中') : (e.prev ? '有車' : '空位');
 
 function logMaint(key, on) {
-  const now = Date.now();
-  return set(ref(db, `maintLog/${key}_${Math.floor(now / 1000)}`), { ts: now, key, label: label(key), on });
+  // 用伺服器時間；車位已經改好，紀錄沒寫進去只提醒，不說成整個失敗
+  return set(ref(db, `maintLog/${key}_${Math.floor((Date.now() + srvSkew) / 1000)}`), { ts: serverTimestamp(), key, label: label(key), on })
+    .catch(err => { console.warn('maintLog', err); toast('維修紀錄沒有寫入，請檢查網路', 'err'); });
 }
 
 // 進場熱度：近 7 天 × 24 小時的「有車停入」次數，顏色越深越多（只讀事件紀錄）
@@ -2476,22 +2296,33 @@ function renderHeat() {
   const days = [...Array(7).keys()].map(i => new Date(d0.getTime() - (6 - i) * DAY_MS));
   const grid = days.map(() => Array(24).fill(0));
   S.eventLog.forEach(e => { if (!e.occ) return; const t = new Date(e.ts), d = days.findIndex(x => t >= x && t - x < DAY_MS); if (d >= 0) grid[d][t.getHours()]++; });
-  const max = Math.max(1, ...grid.flat()), tot = grid.flat().reduce((a, b) => a + b, 0), wk = '日一二三四五六';
+  const max = Math.max(1, ...grid.flat()), tot = grid.flat().reduce((a, b) => a + b, 0), wk = window.SP_LANG === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : '日一二三四五六';
   el.innerHTML = days.map((d, i) => `<span>${d.getMonth() + 1}/${d.getDate()} ${wk[d.getDay()]}</span>` + grid[i].map((n, h) =>
       `<i${n ? ` style="background:rgba(42,157,143,${(0.2 + 0.8 * n / max).toFixed(2)})"` : ''} title="${d.getMonth() + 1}/${d.getDate()} ${h}～${h + 1} 點：進場 ${n} 次"></i>`).join('')).join('')
     + '<span></span>' + [0, 6, 12, 18].map(h => `<em>${h} 點</em>`).join('');
   document.getElementById('heat-meta').textContent = tot ? `共 ${tot} 次進場・最多一小時 ${max} 次` : '近 7 天沒有進場紀錄';
 }
+// 紅色數字＝上次打開「事件紀錄」之後的新事件；打開就清掉。第一次使用從現在開始算
+let evSeen = 0;
+try { evSeen = +localStorage.getItem('evSeen') || 0; } catch (e) {}
+function renderBadge() {
+  if (!evSeen || document.getElementById('tab-events').classList.contains('active')) {
+    evSeen = Math.max(evSeen || Date.now(), ...S.eventLog.slice(0, 1).map(e => e.ts));
+    try { localStorage.setItem('evSeen', evSeen); } catch (e) {}
+  }
+  const n = S.eventLog.filter(e => e.ts > evSeen).length;
+  for (const [id, c] of [['sb-events-badge', 'sb-badge'], ['bn-events-badge', 'bn-badge']]) {
+    const b = document.getElementById(id); b.className = c + (n ? ' show' : ''); b.textContent = n > 99 ? '99+' : n || '';
+  }
+}
 function renderLog() {
-  renderHeat();
+  renderHeat(); renderBadge();
   const tbody = document.getElementById('log-tbody');
-  const badge = document.getElementById('sb-events-badge');
 
   const cutoff = Date.now() - KEEP_MS;
   const log7 = S.eventLog.filter(e => e.ts >= cutoff);
   const startOfDay = new Date(); startOfDay.setHours(0,0,0,0);
   const todayCnt = log7.filter(e => e.ts >= startOfDay.getTime()).length;
-  document.getElementById('log-today').textContent = `今日 ${todayCnt} 筆`;
 
   // Analytics row
   const anToday = document.getElementById('log-an-today');
@@ -2511,9 +2342,6 @@ function renderLog() {
   if (!filtered.length) {
     const msg = log7.length || S.maintLog.length ? '無符合篩選條件的事件' : '近 7 天尚無事件，等待車位變化…';
     tbody.innerHTML = `<tr><td colspan="4" class="log-empty">${msg}</td></tr>`;
-    badge.className = 'sb-badge'; badge.textContent = '';
-    const bnBadge2 = document.getElementById('bn-events-badge');
-    if (bnBadge2) { bnBadge2.className = 'bn-badge'; bnBadge2.textContent = ''; }
   } else {
     tbody.innerHTML = filtered.slice(0, 500).map(e => `
       <tr>
@@ -2523,10 +2351,6 @@ function renderLog() {
         <td style="color:var(--ink-3)">${evBefore(e)}</td>
       </tr>`).join('') + (filtered.length > 500
       ? `<tr><td colspan="4" class="log-empty">只顯示最新 500 筆，共 ${filtered.length} 筆；「匯出 CSV」可拿到全部</td></tr>` : '');
-    badge.className  = 'sb-badge show';
-    badge.textContent = log7.length;
-    const bnBadge = document.getElementById('bn-events-badge');
-    if (bnBadge) { bnBadge.className = 'bn-badge show'; bnBadge.textContent = log7.length; }
   }
 }
 
@@ -2729,13 +2553,15 @@ window.addEventListener('resize', () => drawChart(chartHoverX));
 drawChart();
 
 /* ── CSV ────────────────────────────────────────────────────────── */
+// 有逗號、引號就加引號；=、+、-、@ 開頭的文字前面補 '，免得 Excel 當成公式
+const csvCell = v => { const s = String(v).replace(/^[=+\-@]/, "'$&"); return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
 document.getElementById('btn-export').addEventListener('click', () => {
   if (denied('export')) return;
   const list = getFilteredEvents();
   if (!list.length) { toast(S.eventLog.length + S.maintLog.length ? '目前篩選沒有資料' : '目前尚無事件可匯出', 'info'); return; }
   const rows = list.map(e => {
     const t = new Date(e.ts).toLocaleString('zh-TW',{hour12:false});
-    return `${t},${e.label},${evAfter(e)},${evBefore(e)}`;
+    return [t, e.label, evAfter(e), evBefore(e)].map(csvCell).join(',');
   });
   const blob = new Blob(
     ['\uFEFF' + ['時間,車位,變化後,變化前', ...rows].join('\r\n')],
@@ -2765,8 +2591,8 @@ const CAR_SVG = (color) => `<svg width="38" height="56" viewBox="0 0 38 56" fill
 </svg>`;
 
 const EMPTY_SVG = `<svg width="38" height="56" viewBox="0 0 38 56" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="5" y="9" width="28" height="38" rx="8" stroke="rgba(42,157,143,.35)" stroke-width="2" stroke-dasharray="5 4"/>
-  <text x="19" y="32" font-size="14" font-weight="900" font-family="Inter,sans-serif" text-anchor="middle" fill="rgba(42,157,143,.4)">P</text>
+  <rect x="5" y="9" width="28" height="38" rx="8" stroke="rgba(140,243,228,.45)" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="19" y="32" font-size="14" font-weight="900" font-family="Inter,sans-serif" text-anchor="middle" fill="rgba(140,243,228,.6)">P</text>
 </svg>`;
 
 const MAINT_SVG = `<svg width="38" height="56" viewBox="0 0 38 56" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -2784,36 +2610,27 @@ function buildMapSpot(key) {
   else if (held) cls = 'fp-spot held';
   else           cls = 'fp-spot free';
   const status = !S.loaded ? '讀取中' : dis ? '維修中' : occ ? '有車' : held ? '保留中' : '空位';
-  const icon   = !S.loaded ? '' : dis ? MAINT_SVG : occ ? CAR_SVG('#D64545') : EMPTY_SVG;
+  const icon   = !S.loaded ? '' : dis ? MAINT_SVG : occ ? CAR_SVG('#C3CEDA') : EMPTY_SVG;
 
-  const el = document.createElement('div');
-  el.className = cls;
+  // 用按鈕：鍵盤也能選、報讀器唸得出來
+  const el = document.createElement('button');
+  el.type = 'button'; el.className = cls; el.dataset.key = key;
+  el.setAttribute('aria-label', `${lbl} ${status}`);
   el.innerHTML = `
     <div class="fp-spot-id">${lbl}</div>
     <div class="fp-car-area">${icon}</div>
     <div class="fp-spot-pill">${status}</div>
-    ${S.loaded ? `<div class="fp-spot-dur" data-ago>${agoText()}</div>` : '<div class="fp-spot-dur"></div>'}
-    ${unst ? `<div style="font-size:9px;color:var(--brand);font-weight:700;margin-top:2px">不穩</div>` : ''}
+    ${unst ? `<div style="font-size:9px;color:var(--amber-t);font-weight:700;margin-top:2px">不穩</div>` : ''}
   `;
 
-  el.addEventListener('click', async () => {
-    if (!S.loaded || dis || denied('parking')) return;
-    const ok = await showModal(
-      `切換車位 ${lbl}`,
-      `確認將車位 ${lbl} 切換為「${occ ? '空位' : '有車'}」？`,
-      { icon: occ ? 'check' : 'car' }
-    );
-    if (!ok) return;
-    set(ref(db, `parking/${key}`), occ ? '0' : '1')
-      .then(() => toast(`車位 ${lbl} 已切換為${occ?'空位':'有車'}`, 'ok'))
-      .catch(err => toast('寫入失敗：' + err.message, 'err'));
-  });
+  el.addEventListener('click', () => manageSpot(key));
   return el;
 }
 
 function buildMapGrid(containerId, keys) {
   const g = document.getElementById(containerId);
   if (!g) return;
+  const refocus = focusKeeper(g);
   g.innerHTML = '';
   keys.forEach(k => {
     const spot = buildMapSpot(k);
@@ -2827,6 +2644,7 @@ function buildMapGrid(containerId, keys) {
       mapFlashKeys.delete(k);
     }
   });
+  refocus();
 }
 
 function renderMap() {
@@ -2855,6 +2673,7 @@ function switchTab(tabId) {
   document.querySelectorAll('.bn-item').forEach(x=>x.classList.remove('active'));
   const bn = document.querySelector(`.bn-item[data-tab="${tabId}"]`);
   if (bn) bn.classList.add('active');
+  renderBadge();
   if (tabId==='overview') drawChart(chartHoverX);
   closeSidebar();
 }
@@ -2880,12 +2699,10 @@ document.querySelectorAll('.chart-range-btn').forEach(btn => {
 document.addEventListener('keydown', e => {
   if (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT') return;
   if (e.key==='Escape') {
-    if (!document.getElementById('modal-bg').classList.contains('hidden')) {
-      document.getElementById('modal-bg').classList.add('hidden');
-      if (_modalResolve){_modalResolve(false);_modalResolve=null;}
-    }
+    closeModal(false);
     closeSidebar();
   }
+  if (_modalResolve || e.ctrlKey || e.metaKey || e.altKey) return;   // 對話框開著、或 Ctrl+1 這種瀏覽器快捷鍵不切換分頁
   if (document.getElementById('login-overlay').classList.contains('hidden')) {
     if (e.key==='1') switchTab('overview');
     else if (e.key==='2') switchTab('events');

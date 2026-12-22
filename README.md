@@ -45,9 +45,10 @@ Two ESP32 boards (indoor and outdoor) push spot status to **Firebase Realtime Da
 - **Live spot map**: an animated 2D / 3D view of indoor and outdoor spots with free, in-use, held and maintenance states
 - **Suggested spot**: one tap shows the best free spot and the route to it
 - **Navigation**: open the lot in Google Maps or Apple Maps
-- **10-minute hold**: reserve a spot while you drive in
+- **10-minute hold**: reserve a spot while you drive in, with a reminder 2 minutes before it ends
 - **Find my car**: remember where you parked
 - **Ask AI**: plain-language questions such as "which spots are free outdoors?", with voice input and spoken answers
+- **Works offline**: shows the last data received, still finds your car, and reconnects by itself
 - **Installable PWA** with offline shell, large-text mode and a QR code for sharing
 
 ## Admin site · `/`
@@ -62,6 +63,7 @@ Two ESP32 boards (indoor and outdoor) push spot status to **Firebase Realtime Da
 - **Overview dashboard**: free spots, indoor / outdoor split and current occupancy
 - **Usage trend** for 24 hours, 3 days or 7 days, with a busy-hour threshold line
 - **Live spot cards**: switch a spot between in-use and free, or put it under maintenance
+- **Time in spot**: how long each spot has been taken or free, with stays over 12 hours marked
 - **Event log** with search, filters and CSV export
 - **Floor plan** view of every spot
 - **AI summary and AI daily report** generated from the live data
@@ -111,7 +113,7 @@ flowchart LR
 
 ## Language switch
 
-Every page has a **中文 / EN** button in the bottom-left corner (`i18n.js`).
+Every page has a **中文 / EN** button at the top (`i18n.js`).
 The choice is saved per browser, and the AI assistant, voice input and spoken answers follow the selected language.
 
 ## Tech stack
@@ -134,10 +136,19 @@ The choice is saved per browser, and the AI assistant, voice input and spoken an
 ├── owner/              Owner page
 ├── i18n.js             中文 / EN switch shared by all pages
 ├── sw.js               Removes the old user-page service worker
+├── tests/              Browser tests with a fake Firebase (not deployed)
 ├── docs/               Screenshots and recordings for this README
 ├── firebase.json       Hosting config
 └── .github/workflows/  Auto deploy
 ```
+
+## Tests
+
+```bash
+cd tests && npm install && npx playwright install chromium && npm test
+```
+
+The tests open all three pages in Chromium with an in-memory stand-in for Firebase, so they never touch live data. They cover holds, offline start, roles, maintenance, CSV export, keyboard use, and the layout at four screen sizes in both languages.
 
 ## Deploy
 
@@ -145,7 +156,7 @@ The choice is saved per browser, and the AI assistant, voice input and spoken an
 firebase deploy --only hosting
 ```
 
-Every push to `main` also deploys through GitHub Actions (`.github/workflows/deploy.yml`) and appears under **Deployments**.
+Every push to `main` runs the tests and, if they pass, deploys through GitHub Actions (`.github/workflows/deploy.yml`) and appears under **Deployments**.
 It needs the repository secret `FIREBASE_SERVICE_ACCOUNT_SMART_PARKING_8DF51` (created by `firebase init hosting:github`); without it the workflow only prints a warning.
 
 `database.rules.json` is not in this public repository because it contains the owner's email.
