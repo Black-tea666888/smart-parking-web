@@ -2302,10 +2302,22 @@ function renderHeat() {
     + '<span></span>' + [0, 6, 12, 18].map(h => `<em>${h} 點</em>`).join('');
   document.getElementById('heat-meta').textContent = tot ? `共 ${tot} 次進場・最多一小時 ${max} 次` : '近 7 天沒有進場紀錄';
 }
+// 紅色數字＝上次打開「事件紀錄」之後的新事件；打開就清掉。第一次使用從現在開始算
+let evSeen = 0;
+try { evSeen = +localStorage.getItem('evSeen') || 0; } catch (e) {}
+function renderBadge() {
+  if (!evSeen || document.getElementById('tab-events').classList.contains('active')) {
+    evSeen = Math.max(evSeen || Date.now(), ...S.eventLog.slice(0, 1).map(e => e.ts));
+    try { localStorage.setItem('evSeen', evSeen); } catch (e) {}
+  }
+  const n = S.eventLog.filter(e => e.ts > evSeen).length;
+  for (const [id, c] of [['sb-events-badge', 'sb-badge'], ['bn-events-badge', 'bn-badge']]) {
+    const b = document.getElementById(id); b.className = c + (n ? ' show' : ''); b.textContent = n > 99 ? '99+' : n || '';
+  }
+}
 function renderLog() {
-  renderHeat();
+  renderHeat(); renderBadge();
   const tbody = document.getElementById('log-tbody');
-  const badge = document.getElementById('sb-events-badge');
 
   const cutoff = Date.now() - KEEP_MS;
   const log7 = S.eventLog.filter(e => e.ts >= cutoff);
@@ -2330,9 +2342,6 @@ function renderLog() {
   if (!filtered.length) {
     const msg = log7.length || S.maintLog.length ? '無符合篩選條件的事件' : '近 7 天尚無事件，等待車位變化…';
     tbody.innerHTML = `<tr><td colspan="4" class="log-empty">${msg}</td></tr>`;
-    badge.className = 'sb-badge'; badge.textContent = '';
-    const bnBadge2 = document.getElementById('bn-events-badge');
-    if (bnBadge2) { bnBadge2.className = 'bn-badge'; bnBadge2.textContent = ''; }
   } else {
     tbody.innerHTML = filtered.slice(0, 500).map(e => `
       <tr>
@@ -2342,10 +2351,6 @@ function renderLog() {
         <td style="color:var(--ink-3)">${evBefore(e)}</td>
       </tr>`).join('') + (filtered.length > 500
       ? `<tr><td colspan="4" class="log-empty">只顯示最新 500 筆，共 ${filtered.length} 筆；「匯出 CSV」可拿到全部</td></tr>` : '');
-    badge.className  = 'sb-badge show';
-    badge.textContent = log7.length;
-    const bnBadge = document.getElementById('bn-events-badge');
-    if (bnBadge) { bnBadge.className = 'bn-badge show'; bnBadge.textContent = log7.length; }
   }
 }
 
@@ -2668,6 +2673,7 @@ function switchTab(tabId) {
   document.querySelectorAll('.bn-item').forEach(x=>x.classList.remove('active'));
   const bn = document.querySelector(`.bn-item[data-tab="${tabId}"]`);
   if (bn) bn.classList.add('active');
+  renderBadge();
   if (tabId==='overview') drawChart(chartHoverX);
   closeSidebar();
 }

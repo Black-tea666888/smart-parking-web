@@ -836,16 +836,16 @@ function render(){
 
   // 重畫會換掉整排按鈕，先記住鍵盤／報讀器停在哪一格，畫完放回去
   const fe = document.activeElement, fk = fe && fe.closest && fe.closest("[data-k]"), fbox = fk && fk.closest("#rowIn,#rowOut,#list");
-  const bay = k => { const s = status(k);
-    return `<button class="bay ${s}${S.arrive.has(k) ? " arrive" : ""}${mineKey === k ? " mine" : ""}" data-k="${k}" aria-label="${label(k)} ${word[s]}">
+  const bay = (k, anim) => { const s = status(k);
+    return `<button class="bay ${s}${anim && S.arrive.has(k) ? " arrive" : ""}${mineKey === k ? " mine" : ""}" data-k="${k}" aria-label="${label(k)} ${word[s]}">
       <span class="light"></span>
       ${s === "taken" ? car(k) : (s === "held" || s === "myheld") ? `<span class="lock">${lockSvg}<span class="num" data-until="${heldBy(k).until}">${mmss(heldBy(k).until - srvNow())}</span></span>` : `<span class="pmark">${s === "off" ? "維修" : "P"}</span>`}
-      ${s !== "taken" && S.leave.has(k) ? `<span class="ghostcar ${isIn(k) ? "in" : "out"}">${car(k)}</span>` : ""}
+      ${anim && s !== "taken" && S.leave.has(k) ? `<span class="ghostcar ${isIn(k) ? "in" : "out"}">${car(k)}</span>` : ""}
       <span class="ground">${label(k)}</span>
       ${mineKey === k ? '<span class="tagme">我的車</span>' : ""}
     </button>`; };
-  $("rowIn").innerHTML = KEYS.slice(0,4).map(bay).join("");
-  $("rowOut").innerHTML = KEYS.slice(4).map(bay).join("");
+  put($("rowIn"), KEYS.slice(0,4).map(k => bay(k)).join(""), () => KEYS.slice(0,4).map(k => bay(k, true)).join(""));
+  put($("rowOut"), KEYS.slice(4).map(k => bay(k)).join(""), () => KEYS.slice(4).map(k => bay(k, true)).join(""));
   const zf = ks => ks.filter(k => isOpen(status(k))).length;
   $("zIn").textContent = S.loaded ? `空 ${zf(KEYS.slice(0,4))}` : "–";
   $("zOut").textContent = S.loaded ? `空 ${zf(KEYS.slice(4))}` : "–";
@@ -870,7 +870,7 @@ function render(){
   const pe = $("pick");
   pe.className = "pick " + (!S.loaded ? "wait" : pick ? "" : "full");
   pe.dataset.pick = pick || "";
-  if (pick && !S.route) { const b = document.querySelector(`.bay[data-k="${pick}"]`); if (b) b.classList.add("best"); }   // 建議的那格燈光會呼吸
+  document.querySelectorAll(".bay").forEach(b => { b.classList.toggle("best", b.dataset.k === pick && !S.route); if (!S.route) b.classList.remove("target"); });   // 建議的那格燈光會呼吸
   $("pickId").textContent = !S.loaded ? "–" : pick ? label(pick) : "滿";
   $("pickTitle").textContent = !S.loaded ? (S.failed ? "無法連線" : "讀取中") : held ? "你保留的車位，點我看路線" : pick ? "建議停這格，點我看路線" : "目前沒有空位";
   $("pickSub").textContent = !S.loaded ? (S.failed ? "請檢查網路後重新整理" : "") : pick ? (isIn(pick) ? "室內，有雨棚" : "室外，露天")
@@ -891,10 +891,10 @@ function render(){
   $("bCarText").textContent = S.mine ? "找我的車" : "記錄車位";
 
   $("listNote").textContent = S.loaded ? `${free.length} 空・${usable.filter(k => S.spots[k].occ).length} 使用中` : "";
-  $("list").innerHTML = KEYS.map(k => { const s = status(k);
+  put($("list"), KEYS.map(k => { const s = status(k);
     return `<button class="li ${s}" data-k="${k}"><span class="d"></span><span class="id">${label(k)}</span>
       <span class="s">${word[s]}${(s === "held" || s === "myheld") ? ` <span class="cd" data-until="${heldBy(k).until}">${mmss(heldBy(k).until - srvNow())}</span>` : ""}${mineKey === k ? '<span class="me">我的車</span>' : ""}</span>
-      <span class="w">${isIn(k) ? "室內" : "室外"}</span></button>`; }).join("");
+      <span class="w">${isIn(k) ? "室內" : "室外"}</span></button>`; }).join(""));
 
   if (fbox && !fk.isConnected) { const n = fbox.querySelector(`[data-k="${fk.dataset.k}"]`); if (n) n.focus({preventScroll:true}); }
 
@@ -911,6 +911,11 @@ function render(){
   if (S.route) requestAnimationFrame(drawRoute);
 }
 
+// 內容真的變了才換掉：動畫不會被打斷，手指正在按的按鈕也不會消失（倒數的數字另外每秒更新，不算變化）
+function put(el, html, animated){
+  const key = html.replace(/(data-until="\d+">)[^<]*/g, "$1");
+  if (el._h === key) return; el._h = key; el.innerHTML = animated ? animated() : html;
+}
 // 光條：只改 class，顏色才會平順地變
 function drawSegs(){
   const el = $("segs"); if (!el.children.length) el.innerHTML = KEYS.map(() => "<i></i>").join("");
@@ -1257,7 +1262,7 @@ async function connect(){
     // 取消保留＝寫入已過期的保留（by 不變），規則才能確認是本人取消；過期後任何人都能覆寫
     S.writeHold = (k, v) => set(ref(db, `reserve/${k}`), v || {until: 0, by: CID}).then(() => true, () => { toast(v ? "保留失敗，這格可能剛被別人保留或已有車" : "取消失敗，請檢查網路"); return false; });
     onValue(ref(db, ".info/serverTimeOffset"), s => { S.skew = s.val() || 0; });
-    onValue(ref(db, "device/lastSeen"), s => { const v = s.val(); S.devSeen = typeof v === "number" ? v : null; render(); }, () => { S.devSeen = null; });
+    onValue(ref(db, "device/lastSeen"), s => { const v = s.val(); S.devSeen = typeof v === "number" ? v : null; if (devOff() !== !!S.devWasOff) render(); else stamp(); }, () => { S.devSeen = null; });
     onValue(ref(db, ".info/connected"), s => { const was = S.online; S.online = s.val() === true; render(); if (S.online && !was && S.loaded) resync(); });
     // 依 ts 取最新 300 筆（不指定排序會照 key 字母排，拿到的是 outdoor 幾格的舊事件）
     onValue(query(ref(db, "events"), orderByChild("ts"), limitToLast(300)), s => {

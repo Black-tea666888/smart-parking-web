@@ -60,6 +60,12 @@ test("user: exhibition screen fits the QR code", async () => {
     await text(p, "#free", "4"); await p.waitForTimeout(300); assert.ok(await p.evaluate(() => document.querySelector(".scan img").getBoundingClientRect().bottom <= innerHeight), `${width}x${height}`);
   });
 });
+test("user: a sensor heartbeat does not redraw the lot", () => page({}, async p => {
+  await text(p, "#free", "4"); await p.waitForTimeout(1200); await p.evaluate(() => { document.querySelectorAll(".bay,.li").forEach(b => b.dataset.old = 1); });
+  await p.evaluate(() => __fb.set("device/lastSeen", Date.now())); await put(p, "reserve/indoor3", { until: 0, by: "x" }); await p.waitForTimeout(200);
+  assert.equal(await p.evaluate(() => document.querySelectorAll(".bay:not([data-old])").length), 0);
+  await put(p, "parking/indoor2", "1"); await text(p, "#free", "3"); assert.equal(await p.getAttribute('.bay[data-k="indoor3"]', "class"), "bay free best");
+}));
 test("user: settings menu switches the view and closes with Escape", () => page({}, async p => {
   await text(p, "#free", "4"); await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.textContent("#b3dV"), "平面"); assert.equal(await p.evaluate(() => document.getElementById("lot").classList.contains("d3")), false);
   await p.keyboard.press("Escape"); assert.equal(await p.isVisible("#setMenu"), false); assert.equal(await p.evaluate(() => document.activeElement.id), "bSet");
@@ -102,6 +108,10 @@ test("admin: floor plan works from the keyboard", () => page(admin, async p => {
 test("admin: a lost connection is shown, then cleared", () => page(admin, async p => {
   await ready(p); await p.evaluate(() => __fb.online(false)); await text(p, "#device-banner", "連線中斷"); assert.ok(await p.evaluate(() => document.getElementById("top-live-dot").classList.contains("bad")));
   await p.evaluate(() => __fb.online(true)); await p.waitForFunction(() => !document.getElementById("device-banner").textContent && !document.getElementById("top-live-dot").classList.contains("bad"));
+}));
+test("admin: the badge counts new events and clears when opened", () => page({ ...admin, storage: { evSeen: String(Date.now() - 2.5 * 3600000) } }, async p => {
+  await ready(p); await p.waitForFunction(() => document.getElementById("sb-events-badge").textContent === "2"); await p.click('.sb-item[data-tab="events"]');
+  await p.click('.sb-item[data-tab="overview"]'); assert.equal(await p.textContent("#sb-events-badge"), "");
 }));
 test("admin: tapping a card can mark it taken, or put it back in service", () => page(admin, async p => {
   await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-ok"); await text(p, "#kpi-free", "3"); assert.equal(await db(p, "parking/indoor2"), "1");
