@@ -66,6 +66,10 @@ test("user: a sensor heartbeat does not redraw the lot", () => page({}, async p 
   assert.equal(await p.evaluate(() => document.querySelectorAll(".bay:not([data-old])").length), 0);
   await put(p, "parking/indoor2", "1"); await text(p, "#free", "3"); assert.equal(await p.getAttribute('.bay[data-k="indoor3"]', "class"), "bay free best");
 }));
+test("user: on a computer the toolbar does not cover the lot", () => page({ size: { width: 1200, height: 750 } }, async p => {
+  await text(p, "#free", "4"); await p.click("#pick"); await p.waitForTimeout(900);
+  assert.ok(await p.evaluate(() => { const d = document.querySelector(".dock").getBoundingClientRect(); return ["lot", "endGuide"].every(id => document.getElementById(id).getBoundingClientRect().bottom <= d.top); }));
+}));
 test("user: settings menu switches the view and closes with Escape", () => page({}, async p => {
   await text(p, "#free", "4"); await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.textContent("#b3dV"), "平面"); assert.equal(await p.evaluate(() => document.getElementById("lot").classList.contains("d3")), false);
   await p.keyboard.press("Escape"); assert.equal(await p.isVisible("#setMenu"), false); assert.equal(await p.evaluate(() => document.activeElement.id), "bSet");

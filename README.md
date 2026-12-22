@@ -43,6 +43,7 @@ Two ESP32 boards (indoor and outdoor) push spot status to **Firebase Realtime Da
 </table>
 
 - **Live spot map**: an animated 2D / 3D view of indoor and outdoor spots with free, in-use, held and maintenance states
+- **Status bar with one segment per spot**, so you can see where the free ones are at a glance
 - **Suggested spot**: one tap shows the best free spot and the route to it
 - **Navigation**: open the lot in Google Maps or Apple Maps
 - **10-minute hold**: reserve a spot while you drive in, with a reminder 2 minutes before it ends
@@ -62,7 +63,7 @@ Two ESP32 boards (indoor and outdoor) push spot status to **Firebase Realtime Da
 
 - **Overview dashboard**: free spots, indoor / outdoor split and current occupancy
 - **Usage trend** for 24 hours, 3 days or 7 days, with a busy-hour threshold line
-- **Live spot cards**: switch a spot between in-use and free, or put it under maintenance
+- **Live spot cards**: free spots glow; tap one to mark it taken or free, or put it under maintenance
 - **Time in spot**: how long each spot has been taken or free, with stays over 12 hours marked
 - **Event log** with search, filters and CSV export
 - **Floor plan** view of every spot
@@ -83,7 +84,7 @@ Two ESP32 boards (indoor and outdoor) push spot status to **Firebase Realtime Da
 - **Expiry date** for each grant, after which access ends automatically
 - **Revoke** any grant instantly; the person is signed out of the admin site
 
-> The recordings use demo data and placeholder accounts.
+> The recordings use demo data and placeholder accounts. `node tests/record.js` makes them again from the current pages.
 
 ---
 

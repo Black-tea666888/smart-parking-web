@@ -4,12 +4,14 @@ const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "application/javascript", ".json": "application/manifest+json", ".png": "image/png" };
 const OWNER = fs.readFileSync(path.join(ROOT, "owner/index.html"), "utf8").match(/OWNER_EMAIL = '([^']+)'/)[1];
 
-const serve = () => new Promise(done => {
+// swap: text to replace in the pages, e.g. the owner email when recording
+const serve = (swap = {}) => new Promise(done => {
   const s = http.createServer((q, r) => {
     let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
     const f = path.join(ROOT, p);
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
-    r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
+    r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); const body = fs.readFileSync(f);
+    r.end(f.endsWith(".html") && Object.keys(swap).length ? Object.entries(swap).reduce((t, [a, b]) => t.split(a).join(b), String(body)) : body);
   }).listen(0, "127.0.0.1", () => done({ url: `http://127.0.0.1:${s.address().port}`, close: () => s.close() }));
 });
 
