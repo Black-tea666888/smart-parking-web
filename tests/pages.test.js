@@ -70,6 +70,10 @@ test("user: on a computer the toolbar does not cover the lot", () => page({ size
   await text(p, "#free", "4"); await p.click("#pick"); await p.waitForTimeout(900);
   assert.ok(await p.evaluate(() => { const d = document.querySelector(".dock").getBoundingClientRect(); return ["lot", "endGuide"].every(id => document.getElementById(id).getBoundingClientRect().bottom <= d.top); }));
 }));
+test("user: the preloaded Firebase files are the ones the page uses", () => {
+  const h = fs.readFileSync(path.join(__dirname, "../user/index.html"), "utf8"), sdk = h.match(/const SDK = "([^"]+)"/)[1];
+  assert.deepEqual([...h.matchAll(/modulepreload" href="([^"]+)"/g)].map(m => m[1]), ["app", "database", "app-check"].map(n => `${sdk}firebase-${n}.js`));
+});
 test("user: settings menu switches the view and closes with Escape", () => page({}, async p => {
   await text(p, "#free", "4"); await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.textContent("#b3dV"), "平面"); assert.equal(await p.evaluate(() => document.getElementById("lot").classList.contains("d3")), false);
   await p.keyboard.press("Escape"); assert.equal(await p.isVisible("#setMenu"), false); assert.equal(await p.evaluate(() => document.activeElement.id), "bSet");
