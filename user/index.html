@@ -115,13 +115,10 @@
   .pick .t span{font-size:13px;opacity:.8}
   .pick svg{width:22px;height:22px;flex:none}
 
-  /* AI 回答：對話框（尖角指向「問 AI」按鈕） */
+  /* AI 回答：對話框（在輸入框下方） */
   .aiRow{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:10px}
-  .aiBtn{flex:none;padding:10px 16px;border-radius:12px;background:#F5B700;color:#1F2933;font-weight:700;font-size:14px}
-  .aiBtn:disabled{opacity:.6}
 .aiAns{position:relative;align-self:stretch;min-width:0;padding:34px 16px 14px;border-radius:16px;border:1px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,rgba(245,183,0,.85),var(--hair) 55%) border-box;box-shadow:0 6px 20px rgba(245,183,0,.10),0 2px 6px rgba(0,0,0,.06);font-size:14px;line-height:1.7;color:var(--text);overflow-wrap:anywhere;animation:aiIn .3s ease-out}
 .aiAns:empty{display:none}
-.aiAns::before{content:"";position:absolute;top:-7px;left:26px;width:12px;height:12px;background:var(--surface);border-left:1px solid rgba(245,183,0,.85);border-top:1px solid rgba(245,183,0,.85);transform:rotate(45deg)}
 .aiAns::after{content:"AI 助理";position:absolute;top:9px;left:14px;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#F5B700,#FFD45C);color:#1F2933;font-size:11px;font-weight:800;letter-spacing:.05em}
 .aiAns.think{color:var(--muted)}
 .aiAns .dots{display:inline-flex;gap:4px;margin-right:8px;vertical-align:middle}
@@ -133,10 +130,11 @@
 .aiAns .aiBody.live::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:#F5B700;animation:aiCaret .8s steps(1) infinite}
 .aiAns .aiSpeak{position:absolute;top:6px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:transparent;font-size:15px;line-height:30px;cursor:pointer;opacity:.75}
 .aiAns .aiSpeak:hover{opacity:1;background:rgba(245,183,0,.15)}
-.aiAsk{display:flex;gap:8px;align-self:stretch;margin-top:8px}
-.aiAsk input{flex:1;min-width:0;padding:10px 14px;border-radius:12px;border:1px solid var(--hair);background:var(--surface);color:var(--text);font:inherit;font-size:16px}
-.aiAsk input:focus{outline:none;border-color:#F5B700;box-shadow:0 0 0 3px rgba(245,183,0,.2)}
-.aiAsk button{flex:none;width:44px;border:0;border-radius:12px;background:#F5B700;color:#1F2933;font-size:16px;font-weight:800;cursor:pointer}
+.aiAsk{display:flex;gap:4px;align-self:stretch;padding:4px;border-radius:14px;border:1px solid var(--hair);background:var(--surface)}
+.aiAsk:focus-within{border-color:#F5B700;box-shadow:0 0 0 3px rgba(245,183,0,.2)}
+.aiAsk input{flex:1;min-width:0;padding:8px 10px;border:0;background:none;color:var(--text);font:inherit;font-size:16px}
+.aiAsk input:focus{outline:none}
+.aiAsk button{flex:none;width:42px;height:42px;border:0;border-radius:11px;background:var(--text);color:var(--bg);font-size:16px;font-weight:800;cursor:pointer}
 .aiAsk button:disabled{opacity:.6;cursor:default}
 @keyframes aiCaret{50%{opacity:0}}
 .aiAns.notice::after{content:"AI 提醒"}
@@ -148,15 +146,15 @@
 @keyframes aiDot{0%,80%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-4px);opacity:1}}
   .aiAns button.aiSpot{cursor:pointer}
   .aiChips{display:flex;flex-wrap:wrap;gap:6px;align-self:stretch}
-  .aiChips button{padding:6px 12px;border-radius:999px;border:1px solid var(--hair);background:var(--surface);color:var(--text);font-size:13px;cursor:pointer}
+  .aiChips button{min-height:38px;padding:0 14px;border-radius:11px;border:1px solid var(--hair);background:var(--surface);color:var(--text);font-size:13px;cursor:pointer}
   .aiChips button:hover{border-color:#F5B700}
-  .aiAsk .aiMic{background:var(--hair);color:var(--text)}
+  .aiAsk .aiMic{background:none;color:var(--muted)}
   .aiAsk .aiMic.rec{background:var(--taken);color:#fff;animation:aiGlow 1.2s ease-out infinite}
 
-  .navrow{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}
-  .navrow .nl{flex:1}
-  .navrow a{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--hair);color:var(--text);font-weight:600;font-size:13px;text-decoration:none}
-  .navrow a svg{width:15px;height:15px}
+  .navrow{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:13px;color:var(--muted)}
+  .navrow a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 14px;border-radius:14px;background:var(--surface);border:1px solid var(--hair);color:var(--text);font-weight:600;font-size:15px;text-decoration:none}
+  .navrow a.alt{flex:none;padding:0 4px;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+  .navrow a svg{width:17px;height:17px}
   body.show .navrow{display:none!important}
   /* 我的車 */
   .mine-card{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--surface);border:1.5px solid var(--paint)}
@@ -303,7 +301,7 @@
     .sum .big{font-size:88px}
     .pick{margin-top:14px}
     main{padding-bottom:120px}
-    .dock{left:50%;right:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);width:420px;border-radius:22px;border:1px solid var(--hair);box-shadow:0 12px 40px rgba(0,0,0,.18);padding:8px 12px}
+    .dock{left:calc(max(0px,50% - 590px) + min(50%,590px)*.56);right:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);width:420px;border-radius:22px;border:1px solid var(--hair);box-shadow:0 12px 40px rgba(0,0,0,.18);padding:8px 12px}
     .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
     .sheet{left:50%;right:auto;bottom:auto;top:50%;width:460px;max-width:calc(100vw - 48px);border-radius:24px;padding:24px;
       transform:translate(-50%,-46%) scale(.98);opacity:0;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .25s}
@@ -472,11 +470,23 @@
   .t-short{display:none}
   @media (max-width:480px){ .t-long{display:none} .t-short{display:inline} }
   main{overflow-x:clip}
-  @media (max-width:440px){ .top{gap:6px} .top h1{font-size:16px} #liveText{display:none} .viewbtn,.iconbtn{padding:5px 8px;margin-left:2px} }
-  @media (max-width:360px){ .iconbtn.mode{font-size:0;gap:0} }
-  body.show #bBig{display:none}
-  .iconbtn.mode{display:inline-flex;align-items:center;gap:4px}
-  .iconbtn.mode svg{width:14px;height:14px}
+  @media (max-width:440px){ .top{gap:6px} .top h1{font-size:16px} #liveText{display:none} }
+  body.show #bBig{display:none!important}
+  .top .iconbtn{min-width:40px;height:40px;padding:0 10px;margin-left:0;border-radius:12px;font-size:13px;color:var(--text);background:var(--surface);display:inline-flex;align-items:center;justify-content:center}
+  .iconbtn.set svg{width:19px;height:19px}
+  .setwrap{position:relative}
+  .setmenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:236px;padding:6px;border-radius:16px;background:var(--surface);border:1px solid var(--hair);box-shadow:0 14px 40px rgba(0,0,0,.22)}
+  .setmenu button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;padding:0 12px;border-radius:11px;font-size:15px;text-align:left}
+  .setmenu button:hover{background:var(--hair)}
+  .setmenu b{font-weight:600;color:var(--muted)} .setmenu button:hover b{color:var(--text)}
+  .more{margin-top:22px;border-top:1px solid var(--hair)}
+  .more:not(:has(> div:not([hidden]))){display:none}
+  .more > summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 4px;font-weight:700;cursor:pointer;list-style:none}
+  .more > summary::-webkit-details-marker{display:none}
+  .more > summary::after{content:"";width:8px;height:8px;margin-right:6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+  .more[open] > summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+  .more h2{margin-top:10px}
+  body.show .more{display:contents} body.show .more > summary{display:none}
   :root,body,.list,.sum,.lot{transition:background-color .4s,color .4s}
   [hidden]{display:none!important}
   @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
@@ -490,7 +500,7 @@
   <div class="top">
     <div class="mark" aria-hidden="true">P</div>
     <h1><span class="t-long">雲端載重智慧車位偵測</span><span class="t-short">智慧車位</span></h1>
-    <button class="viewbtn" id="b3d" aria-pressed="true">2D</button><button class="iconbtn mode" id="bMode" aria-label="白天／夜晚模式"></button><button class="iconbtn" id="bBig" aria-pressed="false" aria-label="大字模式">Aa</button><button class="iconbtn" type="button" data-lang></button><button class="iconbtn showonly" id="bSound" aria-pressed="false">音效</button>
+    <button class="iconbtn" type="button" data-lang></button><div class="setwrap"><button class="iconbtn set" id="bSet" type="button" aria-label="設定" aria-expanded="false" aria-controls="setMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><div class="setmenu" id="setMenu" hidden><button id="b3d" type="button"><span>停車場畫面</span><b id="b3dV"></b></button><button id="bMode" type="button"><span>外觀</span><b id="bModeV"></b></button><button id="bBig" type="button" aria-pressed="false"><span>文字大小</span><b id="bBigV">標準</b></button><button class="showonly" id="bSound" type="button" aria-pressed="false"><span>音效</span><b id="bSoundV">關</b></button></div></div>
     <div class="live" id="live"><i></i><span id="liveText">連線中</span></div>
     <button class="installbtn" id="installBtn" hidden>安裝</button>
     <span class="clock showonly" id="clock"></span><button class="fsbtn showonly" id="fsBtn" hidden>全螢幕</button>
@@ -526,8 +536,8 @@
     <span class="t"><b id="pickTitle">讀取中</b><span id="pickSub"></span></span>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </button>
-  <div class="aiRow"><button class="aiBtn" id="aiBtn" type="button">問 AI</button><div class="aiAns" id="aiAns" aria-live="polite"></div><form class="aiAsk" id="aiAsk"><input id="aiQ" maxlength="200" placeholder="什麼都能問，例如：哪格有雨棚？" enterkeyhint="send" autocomplete="off" aria-label="問 AI 問題"><button type="button" class="aiMic" id="aiMic" aria-label="語音提問"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" id="aiAskBtn" aria-label="送出問題"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><div class="aiChips" id="aiChips"></div></div>
-  <div class="navrow" id="navRow"><span class="nl">開車前往停車場</span><a id="navApple" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>Apple 地圖</a><a id="navGoogle" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>Google 地圖</a></div>
+  <div class="aiRow"><form class="aiAsk" id="aiAsk"><input id="aiQ" maxlength="200" placeholder="問 AI：哪格有雨棚？" enterkeyhint="send" autocomplete="off" aria-label="問 AI 問題"><button type="button" class="aiMic" id="aiMic" aria-label="語音提問"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" id="aiAskBtn" aria-label="送出問題"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><div class="aiChips" id="aiChips" hidden></div><div class="aiAns" id="aiAns" aria-live="polite"></div></div>
+  <div class="navrow" id="navRow"><a id="navApple" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>導航到停車場</a><a id="navGoogle" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>導航到停車場</a></div>
 
   <div class="hold-card" id="hold" hidden>
     <span class="id" id="holdId"></span>
@@ -545,6 +555,7 @@
   <h2 id="listH">所有車位<small id="listNote"></small></h2>
   <div class="list" id="list"></div>
 
+  <details class="more" id="more"><summary>尖峰時段與最近動態</summary>
   <div id="peakBox" hidden>
     <h2>尖峰時段<small id="peakToday"></small></h2>
     <div class="peak"><p id="peakSub"></p><div class="bars" id="peakBars"></div>
@@ -556,6 +567,7 @@
     <h2>最近動態<small>即時更新</small></h2>
     <div class="list feed" id="feed"></div>
   </div>
+  </details>
 
   <div class="scan showonly"><div style="display:flex;gap:inherit;align-items:center"><img src="qr.png" alt="使用者網頁 QR Code"><div><b>用手機掃描<br>即時查看空位</b><span>iPhone・iPad・Mac・Android 都能用<br>可保留車位、記錄停車位置</span></div></div></div>
   <p class="hint" id="install" hidden>在 Safari 點「分享」→「加入主畫面」，就能像 App 一樣開啟</p>
@@ -830,11 +842,12 @@ function render(){
   $("list").innerHTML = KEYS.map(k => { const s = status(k);
     return `<button class="li ${s}" data-k="${k}"><span class="d"></span><span class="id">${label(k)}</span>
       <span class="s">${word[s]}${(s === "held" || s === "myheld") ? ` <span class="cd" data-until="${heldBy(k).until}">${mmss(heldBy(k).until - srvNow())}</span>` : ""}${mineKey === k ? '<span class="me">我的車</span>' : ""}</span>
-      <span class="w">${isIn(k) ? "室內" : "室外"}${S.loaded && s !== "off" ? `・<span data-ago>${agoText()}</span>` : ""}</span></button>`; }).join("");
+      <span class="w">${isIn(k) ? "室內" : "室外"}${S.loaded && s !== "off" ? `<span data-ago>${agoNote()}</span>` : ""}</span></button>`; }).join("");
 
   if (fbox && !fk.isConnected) { const n = fbox.querySelector(`[data-k="${fk.dataset.k}"]`); if (n) n.focus({preventScroll:true}); }
 
   renderPeak();
+  if (SHOW) $("more").open = true;
   $("feedBox").hidden = !S.events.length && !SHOW;
   $("feed").innerHTML = S.events.map(e => { const o = parseOcc(e.occ);
     return `<div class="li ${o ? "taken" : "free"}"><time>${hm(e.ts)}</time><span class="d"></span>
@@ -968,7 +981,7 @@ $("pick").onclick = () => { const k = $("pick").dataset.pick; if (k) showRoute(k
 })();
 $("scrim").onclick = closeSheet;
 $("sRoute").onclick = () => { const k = S.open; closeSheet(); showRoute(k); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("coach").hidden) endCoach(); closeSheet(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("setMenu").hidden) { setMenu(false); $("bSet").focus(); } if (!$("coach").hidden) endCoach(); closeSheet(); } });
 $("sPark").onclick = () => {
   const k = S.open, same = S.mine && S.mine.key === k;
   S.mine = same ? null : {key:k, ts:Date.now()}; store.set("sp_mycar", S.mine);
@@ -986,18 +999,22 @@ $("sHold").onclick = () => {
 function cancelHold(k){ S.holdCancelled = true; S.writeHold(k, null).then(ok => { if (ok === false) S.holdCancelled = false; }); toast("已取消保留"); }
 $("holdCancel").onclick = () => { const k = myHold(); if (k && S.writeHold) cancelHold(k); };
 // 2D／3D 切換（預設 3D，記住選擇）
-const set3d = on => { $("lot").classList.toggle("d3", on); $("b3d").textContent = on ? "2D" : "3D"; $("b3d").setAttribute("aria-label", on ? "切換成平面" : "切換成立體"); store.set("sp_flat", on ? null : 1); if (S.route) requestAnimationFrame(drawRoute); };
+const set3d = on => { $("lot").classList.toggle("d3", on); $("b3dV").textContent = on ? "立體" : "平面"; $("b3d").setAttribute("aria-label", on ? "切換成平面" : "切換成立體"); store.set("sp_flat", on ? null : 1); if (S.route) requestAnimationFrame(drawRoute); };
 set3d(!store.get("sp_flat"));
 $("b3d").onclick = () => set3d(!$("lot").classList.contains("d3"));
 $("endGuide").onclick = endRoute;
 $("askYes").onclick = () => { S.mine = null; store.set("sp_mycar", null); $("ask").hidden = true; toast("已清除停車記錄，一路順風"); render(); };
 $("askNo").onclick = () => { $("ask").hidden = true; };
+// 設定選單：點外面或按 Esc 關閉
+const setMenu = open => { $("setMenu").hidden = !open; $("bSet").setAttribute("aria-expanded", open); };
+$("bSet").onclick = () => setMenu($("setMenu").hidden);
+document.addEventListener("pointerdown", e => { if (!e.target.closest(".setwrap")) setMenu(false); });
 // 互動式新手導覽
 const COACH = [
   [() => $("lot"), "看燈號就知道", "● 綠色圓燈＝空位　■ 紅色方燈＝有車　◆ 黃色＝有人保留。畫面跟著感測器即時更新。"],
   [() => document.querySelector(".bay.free") || $("lot"), "點任何一格", "看狀態、畫路線，空位還能保留 10 分鐘。"],
   [() => $("pick"), "懶得挑？按這裡", "直接帶你到建議車位，停進去會自動結束導引並記住位置。"],
-  [() => $("b3d"), "2D／3D 切換", "3D 模式可以左右拖曳旋轉、雙指縮放，右上角可重設視角。"],
+  [() => $("bSet"), "設定在這裡", "可以換成平面畫面、深色外觀，或把文字放大。"],
   [() => document.querySelector(".dock .in"), "提醒、找車、分享", "開啟空位提醒，有車位空出來就通知你；停好後一鍵找回你的車。"]
 ];
 let ci = 0;
@@ -1023,11 +1040,6 @@ addEventListener("resize", () => { if (!$("coach").hidden) placeCoach(); });
 // 日夜場景：18:00～6:00 夜景（網址加 ?day / ?night 可強制）
 // 白天／夜晚：自動（依時間）→ 白天 → 夜晚，按按鈕循環切換並記住
 const MODE_NAMES = {auto:"自動", day:"白天", night:"夜晚"};
-const MODE_ICON = {
-  auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
-  day:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-  night:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
-};
 let mode = Q.has("night") ? "night" : Q.has("day") ? "day" : (store.get("sp_mode") || "auto");
 function scene(){
   const h = new Date().getHours(), night = mode === "night" || (mode === "auto" && (h >= 18 || h < 6));
@@ -1037,7 +1049,7 @@ function scene(){
   if (mode === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode === "night" ? "dark" : "light");
   const tc = document.querySelector('meta[name="theme-color"]');
   if (tc && !SHOW) tc.content = mode === "night" ? "#11161B" : mode === "day" ? "#EDEFEC" : "#1F2933";
-  $("bMode").innerHTML = MODE_ICON[mode] + MODE_NAMES[mode];
+  $("bModeV").textContent = MODE_NAMES[mode];
   $("bMode").setAttribute("aria-label", `目前：${MODE_NAMES[mode]}模式，點一下切換`);
 }
 $("bMode").onclick = () => {
@@ -1050,12 +1062,12 @@ scene(); setInterval(scene, 5 * 60000);
   let big = store.get("sp_big");
   if (big == null) { const t = document.createElement("span"); t.style.font = "-apple-system-body"; t.style.position = "absolute"; t.textContent = "a"; document.body.appendChild(t);
     const fs = parseFloat(getComputedStyle(t).fontSize); t.remove(); big = t.style.font && fs >= 19; }
-  const set = v => { document.documentElement.classList.toggle("big", v); $("bBig").setAttribute("aria-pressed", v); if (S.route) requestAnimationFrame(drawRoute); };
+  const set = v => { document.documentElement.classList.toggle("big", v); $("bBig").setAttribute("aria-pressed", v); $("bBigV").textContent = v ? "大" : "標準"; if (S.route) requestAnimationFrame(drawRoute); };
   set(!!big);
   $("bBig").onclick = () => { const v = !document.documentElement.classList.contains("big"); store.set("sp_big", v); set(v); toast(v ? "已切換大字模式" : "已切換一般字體"); };
 })();
 // 展示模式音效
-$("bSound").onclick = () => { unlockAudio(); S.sound = !S.sound; $("bSound").setAttribute("aria-pressed", S.sound); $("bSound").textContent = S.sound ? "音效開" : "音效"; if (S.sound) chime(true); };
+$("bSound").onclick = () => { unlockAudio(); S.sound = !S.sound; $("bSound").setAttribute("aria-pressed", S.sound); $("bSoundV").textContent = S.sound ? "開" : "關"; if (S.sound) chime(true); };
 // 3D 視角：拖曳旋轉、雙指／觸控板縮放
 (() => {
   const st = $("stage"), lot = $("lot"), V = {rx:32, rz:0, sc:1}, P = new Map();
@@ -1109,14 +1121,16 @@ function agoText(){
   const s = Math.max(1, Math.floor((Date.now() - S.lastSync) / 1000));
   return s < 60 ? `${s} 秒前確認` : `${Math.floor(s/60)} 分鐘前確認`;
 }
+// 每格只在資料可能不是最新時才標註，平常不重複「幾秒前」
+const agoNote = () => !S.online || devOff() ? `・${agoText()}` : "";
 // 每秒更新倒數與「幾秒前更新」
 function stamp(){
   if (!S.loaded) { $("stamp").textContent = S.failed ? "無法連線" : "讀取中…"; return; }
   if (!S.online) { $("stamp").textContent = `離線・最後更新 ${new Date(S.lastSync).toDateString() === new Date().toDateString() ? hm(S.lastSync) : when(S.lastSync)}`; return; }
-  if (devOff()) { $("stamp").textContent = S.devSeen ? `感測器離線・最後回報 ${hm(S.devSeen)}` : "感測器尚未連線"; document.querySelectorAll("[data-ago]").forEach(el => el.textContent = "感測器離線"); return; }
+  if (devOff()) { $("stamp").textContent = S.devSeen ? `感測器離線・最後回報 ${hm(S.devSeen)}` : "感測器尚未連線"; document.querySelectorAll("[data-ago]").forEach(el => el.textContent = agoNote()); return; }
   const s = Math.max(1, Math.floor((Date.now() - S.lastSync) / 1000));
   $("stamp").textContent = s < 60 ? `${s} 秒前更新` : `${Math.floor(s/60)} 分鐘前更新・${hm(S.lastSync)}`;
-  const a = agoText(); document.querySelectorAll("[data-ago]").forEach(el => el.textContent = a);
+  const a = agoNote(); document.querySelectorAll("[data-ago]").forEach(el => el.textContent = a);
 }
 let hadHold = null;   // 上一秒你保留的車位
 setInterval(() => {
@@ -1391,7 +1405,7 @@ async function askAi(onText, {q, notice} = {}){
 let aiBusy = false;
 async function runAi(mode = {}){
   if (aiBusy) return; aiBusy = true;
-  const a = $("aiAns"), btns = [$("aiBtn"), $("aiAskBtn")], q = mode.q, notice = mode.notice;
+  const a = $("aiAns"), btns = [$("aiAskBtn")], q = mode.q, notice = mode.notice;
   const hist = q && aiHist.length ? {n: aiHist.length, reset: () => { aiHist.length = 0; toast("已開始新對話"); a.querySelector(".aiReset")?.remove(); }} : null;
   btns.forEach(b => b.disabled = true); aiThinking(a, q, {hist, notice});
   a.classList.remove("local");
@@ -1402,9 +1416,9 @@ async function runAi(mode = {}){
   aiShow(a, text, {q, hist, notice, onSpot: k => showRoute(k), typing: r.cached}); a.classList.toggle("local", local);
   btns.forEach(b => b.disabled = false); aiBusy = false;
 }
-$("aiBtn").onclick = () => runAi();
-$("aiAsk").onsubmit = e => { e.preventDefault(); const q = $("aiQ").value.trim(); if (!q || aiBusy) return; $("aiQ").value = ""; $("aiQ").blur(); runAi({q}); };
-aiChips($("aiChips"), ["哪格有雨棚？", "多久會有空位？", "哪格空最久？", "通常幾點最多車？"], q => { if (!aiBusy) runAi({q}); });
+$("aiAsk").onsubmit = e => { e.preventDefault(); const q = $("aiQ").value.trim(); if (aiBusy) return; $("aiQ").value = ""; $("aiQ").blur(); runAi(q ? {q} : {}); };   // 沒打字直接送出＝請 AI 推薦車位
+$("aiQ").addEventListener("focus", () => { $("aiChips").hidden = false; $("aiAsk").scrollIntoView({block: "center", behavior: "smooth"}); });
+aiChips($("aiChips"), ["推薦哪一格？", "多久會有空位？", "通常幾點最多車？"], q => { if (!aiBusy) runAi(q === "推薦哪一格？" ? {} : {q}); });
 aiVoice($("aiMic"), $("aiQ"), () => $("aiAsk").requestSubmit());
 // 主動提醒：只在「剛全滿／從全滿空出車位／只剩最後一格」時說話；每台最多每分鐘一次；展示模式不觸發
 if (!Q.has("demo")) { let prev = null, at = 0;
@@ -1432,7 +1446,8 @@ const NAV_DEST = "臺中市北區三民路三段129號 國立臺中科技大學"
   const a = document.getElementById("navApple"), g = document.getElementById("navGoogle");
   a.href = `https://maps.apple.com/?daddr=${d}&dirflg=d`;
   g.href = `https://www.google.com/maps/dir/?api=1&destination=${d}&travelmode=driving`;
-  if (!/iPhone|iPad|Macintosh/.test(navigator.userAgent)) g.parentNode.insertBefore(g, a);
+  // 只留一個按鈕：Apple 裝置開 Apple 地圖，旁邊留文字連結給習慣用 Google 的人
+  if (/iPhone|iPad|Macintosh/.test(navigator.userAgent)) { g.className = "alt"; g.textContent = "改用 Google 地圖"; } else a.remove();
 })();
 </script>
 </body>

@@ -160,7 +160,7 @@ button { cursor: pointer; }
 .top-sp { flex: 1; }
 .chip-btn {
   border: 1px solid var(--border); background: var(--sf2); color: var(--ink-2);
-  padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  min-height: 40px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
   text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
 }
 .chip-btn:hover { background: var(--border); }
@@ -172,6 +172,13 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
   box-shadow: var(--sh-xs); padding: 22px;
 }
+.fold { padding-block: 0; }
+.fold > summary { display: flex; align-items: center; gap: 10px; min-height: 60px; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border: solid var(--ink-3); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[open] > summary::after { transform: rotate(225deg); }
+.fold[open] { padding-bottom: 22px; }
+.fold > summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; border-radius: 8px; }
 .card-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
 .card-title { font-size: 16px; font-weight: 800; }
 .card-count { font-size: 13px; color: var(--ink-3); font-weight: 600; }
@@ -231,7 +238,7 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
 .tag.expired { background: var(--taken-s); border-color: transparent; color: #fff; }
 .tag.soon { border-color: var(--taken); color: var(--taken-t); }
 .item.is-expired .it-mail { text-decoration: line-through; color: var(--ink-3); }
-.list-tools { display: flex; gap: 10px; margin-bottom: 12px; }
+.list-tools { display: flex; gap: 10px; margin: 14px 0 12px; }
 .list-tools .input { padding: 9px 12px; font-size: 14px; }
 .log { display: grid; gap: 2px; max-height: 360px; overflow-y: auto; }
 .log-row { display: grid; grid-template-columns: 128px 1fr; gap: 10px; font-size: 13px; padding: 8px 4px; border-bottom: 1px solid var(--border); }
@@ -308,9 +315,9 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
 </header>
 
 <main class="hidden" id="main">
-  <section class="card">
-    <div class="card-h"><div class="card-title" id="form-title">新增授權</div></div>
-    <div class="card-desc">輸入對方的信箱並選擇權限。對方用這個信箱在後台註冊（或登入）並完成信箱驗證後，就能依權限使用。</div>
+  <details class="card fold" id="form-box">
+    <summary><span class="card-title" id="form-title">新增授權</span></summary>
+    <div class="card-desc">對方用這個信箱在後台註冊並完成驗證後，就能使用。</div>
     <form class="form" id="form" novalidate>
       <div class="row2">
         <div class="field">
@@ -346,8 +353,8 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
       </div>
       <div class="perms hidden" id="perms">
         <label class="perm fixed"><input type="checkbox" checked disabled><span>查看總覽、事件紀錄、平面圖<small>所有授權帳號都有</small></span></label>
-        <label class="perm"><input type="checkbox" value="parking"><span>手動切換有車／空位<small>車位卡片與平面圖的「切換」</small></span></label>
-        <label class="perm"><input type="checkbox" value="maint"><span>設定維修中／恢復<small>車位卡片的「停用」「恢復」</small></span></label>
+        <label class="perm"><input type="checkbox" value="parking"><span>手動切換有車／空位<small>可以把車位改成有車或空位</small></span></label>
+        <label class="perm"><input type="checkbox" value="maint"><span>設定維修中／恢復<small>可以暫停使用或恢復車位</small></span></label>
         <label class="perm"><input type="checkbox" value="export"><span>匯出 CSV<small>事件紀錄的「匯出 CSV」</small></span></label>
         <label class="perm"><input type="checkbox" value="clear"><span>清除事件紀錄<small>會刪掉全部事件與維修紀錄</small></span></label>
       </div>
@@ -357,20 +364,18 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
         <span id="form-msg" role="alert"></span>
       </div>
     </form>
-  </section>
+  </details>
 
   <section class="card">
     <div class="card-h"><div class="card-title">已授權的信箱</div><div class="card-count" id="count"></div></div>
-    <div class="card-desc">權限變更會即時套用到對方開著的後台；移除後對方會被登出。</div>
     <div class="list-tools"><input type="search" id="q" class="input" placeholder="搜尋信箱或備註" aria-label="搜尋信箱或備註"></div>
     <div class="list" id="list"><div class="empty">讀取中…</div></div>
   </section>
 
-  <section class="card">
-    <div class="card-h"><div class="card-title">操作紀錄</div><div class="card-count">最近 50 筆</div></div>
-    <div class="card-desc">誰在什麼時候新增、修改或移除了哪個信箱的權限。紀錄不能修改或刪除。</div>
+  <details class="card fold">
+    <summary><span class="card-title">操作紀錄</span><span class="card-count">最近 50 筆</span></summary>
     <div class="log" id="log"><div class="empty">讀取中…</div></div>
-  </section>
+  </details>
 </main>
 
 <div class="modal-bg hidden" id="modal-bg" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-msg">
@@ -564,6 +569,7 @@ function resetForm() {
   $('form').reset();
   $('f-email').disabled = false;
   $('f-exp').min = dateStr(Date.now());
+  $('form-box').open = false;
   $('form-title').textContent = '新增授權';
   $('f-save').textContent = '新增授權';
   $('f-cancel').classList.add('hidden');
@@ -595,7 +601,8 @@ function startEdit(key) {
   $('f-cancel').classList.remove('hidden');
   $('form-msg').textContent = '';
   syncPerms(); renderList();
-  $('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('form-box').open = true;
+  $('form-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 $('form').addEventListener('submit', async e => {
@@ -640,8 +647,8 @@ const fmtTime = ts => typeof ts === 'number'
   ? new Date(ts).toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
   : '';
 function permTags(a) {
-  if (a.role === 'owner') return '<span class="tag role-owner">共同業主</span><span class="tag">全部功能</span><span class="tag">可授權</span>';
-  if (a.role === 'admin') return '<span class="tag role-admin">管理者</span><span class="tag">全部後台功能</span>';
+  if (a.role === 'owner') return '<span class="tag role-owner">共同業主</span>';
+  if (a.role === 'admin') return '<span class="tag role-admin">管理者</span>';
   const ps = Object.keys(PERM_NAME).filter(p => a.perms && a.perms[p]);
   return '<span class="tag role-custom">自訂權限</span><span class="tag">查看</span>'
     + ps.map(p => `<span class="tag">${PERM_NAME[p]}</span>`).join('');
@@ -670,15 +677,13 @@ function renderList() {
       <div class="avatar owner">${esc(OWNER_EMAIL[0].toUpperCase())}</div>
       <div>
         <div class="it-mail">${esc(OWNER_EMAIL)}${me === OWNER_EMAIL ? ' <span class="it-note">（你）</span>' : ''}</div>
-        <div class="tags"><span class="tag role-owner">業主</span><span class="tag">全部功能</span><span class="tag">可授權</span></div>
+        <div class="tags"><span class="tag role-owner">業主</span></div>
         <div class="it-meta">固定業主，不能修改或移除</div>
       </div>
     </div>`;
   const showOwner = !q || OWNER_EMAIL.includes(q);
   list.innerHTML = (showOwner ? ownerRow : '') + (shown.length ? shown.map(k => {
     const a = entries[k];
-    const by = a.by ? `由 ${esc(a.by)} 授權` : '';
-    const when = fmtTime(a.ts);
     const seen = typeof a.seen === 'number' ? `最近登入 ${fmtAgo(a.seen)}` : '尚未登入過';
     return `
       <div class="item${editKey === k ? ' editing' : ''}${isExpired(a) ? ' is-expired' : ''}">
@@ -686,14 +691,14 @@ function renderList() {
         <div>
           <div class="it-mail">${esc(a.email)}${a.note ? ` <span class="it-note">・${esc(a.note)}</span>` : ''}${k === ekey(me) ? ' <span class="it-note">（你）</span>' : ''}</div>
           <div class="tags">${permTags(a)}${expTag(a)}</div>
-          <div class="it-meta">${[seen, by, when].filter(Boolean).join('・')}</div>
+          <div class="it-meta">${seen}</div>
         </div>
         <div class="it-act">
           <button class="chip-btn" type="button" data-edit="${esc(k)}">編輯</button>
           <button class="chip-btn danger" type="button" data-del="${esc(k)}">移除</button>
         </div>
       </div>`;
-  }).join('') : `<div class="empty">${q ? '沒有符合的信箱' : '還沒有授權給任何人，用上方表單新增。'}</div>`);
+  }).join('') : `<div class="empty">${q ? '沒有符合的信箱' : '還沒有授權給任何人，請按「新增授權」。'}</div>`);
 }
 $('q').addEventListener('input', renderList);
 setInterval(renderList, 60000);   // 「N 分鐘前」與到期狀態每分鐘更新

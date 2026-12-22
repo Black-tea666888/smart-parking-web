@@ -44,7 +44,11 @@ test("user: keyboard focus survives live updates and returns after the sheet clo
   assert.equal(await at(), "indoor3"); await p.keyboard.press("Enter"); assert.equal(await p.evaluate(() => document.querySelector("main").inert), true);
   await p.keyboard.press("Escape"); assert.equal(await at(), "indoor3");
 }));
-test("user: AI falls back to local advice", () => page({}, async p => { await text(p, "#free", "4"); await p.click("#aiBtn"); await p.waitForFunction(() => /推薦/.test(document.getElementById("aiAns").textContent), null, { timeout: 15000 }); }));
+test("user: AI falls back to local advice", () => page({}, async p => { await text(p, "#free", "4"); await p.click("#aiAskBtn"); await p.waitForFunction(() => /推薦/.test(document.getElementById("aiAns").textContent), null, { timeout: 15000 }); }));
+test("user: settings menu switches the view and closes with Escape", () => page({}, async p => {
+  await text(p, "#free", "4"); await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.textContent("#b3dV"), "平面"); assert.equal(await p.evaluate(() => document.getElementById("lot").classList.contains("d3")), false);
+  await p.keyboard.press("Escape"); assert.equal(await p.isVisible("#setMenu"), false); assert.equal(await p.evaluate(() => document.activeElement.id), "bSet");
+}));
 test("user: tapping a notification focuses the open page or opens one", async () => {
   const on = {}, done = []; let wins = [];
   const self = { addEventListener: (n, f) => on[n] = f, registration: { scope: "https://x/user/" }, clients: { matchAll: async () => wins, openWindow: u => done.push("open " + u) } };
@@ -67,12 +71,12 @@ test("admin: works when the browser blocks storage", () => page(admin, async p =
   await p.reload(); await text(p, "#kpi-free", "4");
 }));
 test("admin: maintenance is saved and logged with server time", () => page({ ...admin, init: { __signedIn: OWNER, __skew: 3600000 } }, async p => {
-  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-maint'); await p.click("#modal-ok"); await text(p, "#toast-wrap", "已設為維修中");
+  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-alt"); await text(p, "#toast-wrap", "已設為維修中");
   assert.equal(await db(p, "admin/disabled/indoor2"), true);
   const log = Object.values(await db(p, "maintLog")).find(x => x.key === "indoor2"); assert.ok(Math.abs(log.ts - Date.now() - 3600000) < 60000);
 }));
 test("admin: a failed log entry does not hide that maintenance was set", () => page({ ...admin, init: { __signedIn: OWNER, __denied: ["maintLog"] } }, async p => {
-  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-maint'); await p.click("#modal-ok");
+  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-alt");
   await text(p, "#toast-wrap", "已設為維修中"); await text(p, "#toast-wrap", "維修紀錄沒有寫入");
 }));
 test("admin: floor plan works from the keyboard", () => page(admin, async p => {
@@ -80,13 +84,18 @@ test("admin: floor plan works from the keyboard", () => page(admin, async p => {
   await p.keyboard.press("1"); assert.equal(await p.textContent("#page-title"), "停車場平面圖");
   await p.keyboard.press("Enter"); await p.waitForFunction(() => __fb.db.parking.indoor2 === "1");
 }));
+test("admin: tapping a card can mark it taken, or put it back in service", () => page(admin, async p => {
+  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-ok"); await text(p, "#kpi-free", "3"); assert.equal(await db(p, "parking/indoor2"), "1");
+  await p.click('.spot-card[data-key="outdoor4"] .btn-manage'); assert.equal(await p.textContent("#modal-ok"), "恢復使用"); await p.click("#modal-ok"); await text(p, "#toast-wrap", "已恢復");
+  assert.ok(!await db(p, "admin/disabled/outdoor4"));
+}));
 test("admin: Escape cancels a dialog without writing", () => page(admin, async p => {
-  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-toggle'); await p.keyboard.press("Escape");
+  await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.keyboard.press("Escape");
   assert.equal(await p.isVisible("#modal-bg"), false); assert.equal(await db(p, "parking/indoor2"), "0");
 }));
 test("admin: custom role only gets its own buttons; expired and unknown accounts are refused", async () => {
   await page({ path: "/", init: { __signedIn: "staff@example.com" } }, async p => {
-    await text(p, "#kpi-free", "4"); assert.ok(await p.isVisible('.spot-card[data-key="indoor2"] .btn-maint')); assert.equal(await p.isVisible('.spot-card[data-key="indoor2"] .btn-toggle'), false);
+    await text(p, "#kpi-free", "4"); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); assert.equal(await p.textContent("#modal-ok"), "設為維修中"); assert.equal(await p.isVisible("#modal-alt"), false);
   });
   await page({ path: "/", init: { __signedIn: "old@example.com" } }, p => text(p, "#login-error", "到期"));
   await page({ path: "/", init: { __signedIn: "nobody@example.com" } }, p => text(p, "#login-error", "還沒有被業主授權"));
@@ -98,7 +107,7 @@ test("admin: CSV export has every event and quotes odd labels", () => page({ ...
 }));
 
 test("owner: grant access, refuse duplicates and bad email", () => page(owner, async p => {
-  await text(p, "#count", "共 3 人"); const add = async e => { await p.fill("#f-email", e); await p.click("#f-save"); };
+  await text(p, "#count", "共 3 人"); assert.equal(await p.isVisible("#f-email"), false); await p.click("#form-box > summary"); const add = async e => { await p.fill("#f-email", e); await p.click("#f-save"); };
   await add("nope"); await text(p, "#form-msg", "格式不正確"); await add("staff@example.com"); await text(p, "#form-msg", "已經授權過");
   await add("New@Example.com"); await text(p, "#count", "共 4 人"); assert.equal((await db(p, "access/new@example,com")).role, "admin");
 }));
@@ -107,11 +116,14 @@ test("owner: revoke asks first", () => page(owner, async p => {
   await p.click('[data-del="staff@example,com"]'); await p.click("#modal-ok"); await text(p, "#count", "共 2 人");
 }));
 
+// Folded parts are checked too
+const openAll = p => p.evaluate(() => { document.querySelectorAll("details:not(.log-spots)").forEach(d => d.open = true); const m = document.getElementById("setMenu"); if (m) m.hidden = false; });
+
 // Layout, in both languages: nothing wider than the screen, language button never on top of another control, no Chinese left in English mode
 const PAGES = { user: { path: "/user/" }, admin, owner, "admin sign-in": { path: "/" }, "owner sign-in": { path: "/owner/" } };
 for (const [name, o] of Object.entries(PAGES)) for (const lang of ["zh", "en"]) test(`layout: ${name} (${lang})`, async () => {
   for (const [width, height] of [[320, 640], [390, 844], [844, 390], [1280, 800]]) await page({ ...o, lang, size: { width, height } }, async p => {
-    await p.waitForTimeout(500);
+    await p.waitForTimeout(500); await openAll(p);
     for (const tab of name === "admin" ? ["events", "map", "overview"] : [null]) {
       if (tab) await p.evaluate(t => document.querySelector(`.sb-item[data-tab="${t}"]`).click(), tab);
       const r = await p.evaluate(() => {
@@ -130,7 +142,7 @@ for (const [name, o] of Object.entries(PAGES)) for (const lang of ["zh", "en"]) 
 // WCAG AA contrast for all visible text, light and dark
 const DARK = { user: { sp_mode: '"night"' }, admin: { dark: "1" }, owner: { dark: "1" } };
 for (const name of ["user", "admin", "owner"]) for (const dark of [false, true]) test(`contrast: ${name} ${dark ? "dark" : "light"}`, () => page({ ...PAGES[name], storage: dark ? DARK[name] : {} }, async p => {
-  await p.waitForTimeout(4200);
+  await p.waitForTimeout(4200); await openAll(p);
   for (const tab of name === "admin" ? ["overview", "events", "map"] : [null]) {
     if (tab) { await p.evaluate(t => document.querySelector(`.sb-item[data-tab="${t}"]`).click(), tab); await p.waitForTimeout(400); }
     assert.deepEqual(await p.evaluate(() => {
