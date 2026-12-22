@@ -10,7 +10,7 @@
 <title>雲端載重智慧車位偵測 後台管理</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23F5B700'/><text x='50' y='73' font-size='66' font-weight='900' font-family='Inter,sans-serif' text-anchor='middle' fill='%231a1200'>P</text></svg>">
 <style>
 /* ── Design Tokens ──────────────────────────────────────────────── */
@@ -23,15 +23,16 @@
   --taken-t:  #B43030;
   --amber-t:  #8A6200;
   --taken-s:  #C43838;
-  --solid:    #111827;
-  --ink:      #111827;
+  --solid:    #131C27;
+  --ink:      #0D1621;
   --ink-2:    #374151;
-  --ink-3:    #6B7280;
+  --ink-3:    #566272;
   --border:   rgba(0,0,0,0.08);
-  --bg:       #F8FAFC;
+  --bg:       #EDF1F6;
   --surface:  #FFFFFF;
-  --sf2:      #F9FAFB;
-  --sb-bg:    #0F172A;
+  --sf2:      #F5F7FA;
+  --f-num: "Barlow Condensed","DIN Alternate","Arial Narrow",sans-serif;
+  --sb-bg:    #0C131C;
   --sb-hover: rgba(255,255,255,0.06);
   --sb-active:rgba(255,255,255,0.10);
   --sb-border:rgba(255,255,255,0.08);
@@ -39,10 +40,10 @@
   --sb-ink-2: #94A3B8;
   --sb-ink-3: #8D9BB0;
   --sb-width: 220px;
-  --r-sm:  6px;
-  --r-md:  10px;
-  --r-lg:  14px;
-  --r-xl:  20px;
+  --r-sm:  10px;
+  --r-md:  14px;
+  --r-lg:  18px;
+  --r-xl:  24px;
   --sh-xs: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
   --sh-sm: 0 2px 8px rgba(0,0,0,.08), 0 1px 3px rgba(0,0,0,.05);
   --sh-md: 0 4px 16px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.06);
@@ -52,14 +53,14 @@ body.dark {
   --free-t:  #5CC4B7;
   --taken-t: #F28B8B;
   --amber-t: #F5B700;
-  --solid:   #374151;
+  --solid:   #2B3A4D;
   --ink:    #F9FAFB;
   --ink-2:  #D1D5DB;
   --ink-3:  #9CA3AF;
   --border: rgba(255,255,255,0.08);
-  --bg:     #0D1117;
-  --surface:#161B22;
-  --sf2:    #1F2937;
+  --bg:     #070B11;
+  --surface:#111924;
+  --sf2:    #192433;
   --sh-xs:  0 1px 3px rgba(0,0,0,.4);
   --sh-sm:  0 2px 8px rgba(0,0,0,.4);
   --sh-md:  0 4px 16px rgba(0,0,0,.4);
@@ -463,42 +464,27 @@ body.dark #alert-banner { color: var(--brand); }
   align-items: stretch;
 }
 
-/* Ring card */
+/* 儀表：和使用者頁的停車場同一塊深色面板 */
 .ring-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-lg); padding: 20px 22px;
-  display: flex; align-items: center; gap: 18px;
-  box-shadow: var(--sh-xs);
-  transition: background .25s, border-color .25s, box-shadow .15s;
-  min-width: 200px;
+  --glow: #3FE0C8; --glow-s: rgba(63,224,200,.6); --seg-off: #3A495A; --taken: #EF6A6A;
+  background: #131C27 linear-gradient(168deg, #1B2735, #131C27 55%, #0C131C); color: #EDF2F8;
+  border-radius: var(--r-lg); padding: 18px 20px; min-width: 0;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 18px 40px -26px rgba(13,22,33,.8);
 }
-.ring-card:hover { box-shadow: var(--sh-sm); }
-.ring-svg-wrap {
-  position: relative; flex-shrink: 0; width: 84px; height: 84px;
-}
-.ring-svg-wrap svg { width: 84px; height: 84px; transform: rotate(-90deg); }
-#ring-circle {
-  fill: none; stroke-width: 8;
-  stroke-linecap: round;
-  transition: stroke-dasharray .5s cubic-bezier(.4,0,.2,1), stroke .35s;
-}
-#ring-track {
-  fill: none; stroke-width: 8; stroke: var(--border);
-}
-.ring-center {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center; flex-direction: column;
-}
-#ring-pct {
-  font-size: 17px; font-weight: 800; letter-spacing: -.5px; color: var(--ink);
-  line-height: 1;
-}
-.ring-pct-lbl {
-  font-size: 9px; font-weight: 600; color: var(--ink-3); margin-top: 1px;
-  text-transform: uppercase; letter-spacing: .4px;
-}
-.ring-info { min-width: 0; }
-/* AI 摘要：對話框（尖角指向「AI 摘要」按鈕） */
+.ring-top { display: flex; align-items: flex-end; gap: 12px; }
+.ring-use { margin-left: auto; font-size: 13px; color: #A9B7C7; display: flex; align-items: baseline; gap: 6px; }
+.ring-use b { font: 600 24px/1 var(--f-num); color: #EDF2F8; }
+.ring-sub-row { display: flex; justify-content: space-between; font-size: 13px; color: #A9B7C7; }
+.ring-sub-row b { color: #EDF2F8; }
+/* 光條：一段就是一格車位，順序和停車場一樣 */
+.segs{display:flex;gap:5px}
+.segs i{flex:1;height:8px;border-radius:3px;background:var(--seg-off);transition:background .5s,box-shadow .5s,transform .5s}
+.segs i:nth-child(5){margin-left:9px}
+.segs .free{background:var(--glow);box-shadow:0 0 14px -1px var(--glow-s)}
+.segs .taken{background:var(--taken);opacity:.9}
+.segs .held,.segs .myheld{background:var(--paint,#F5B700)}
+.segs .off{background:none;box-shadow:inset 0 0 0 1.5px var(--seg-off)}
 .ai-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-xs); min-width: 0; }
 .aiChips button:disabled { opacity: .6; cursor: default; }
 .ai-ans{position:relative;align-self:stretch;min-width:0;padding:34px 16px 14px;border-radius:16px;border:1px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,rgba(245,183,0,.85),var(--border) 55%) border-box;box-shadow:0 6px 20px rgba(245,183,0,.10),0 2px 6px rgba(0,0,0,.06);font-size:14px;line-height:1.7;color:var(--ink);overflow-wrap:anywhere;animation:aiIn .3s ease-out}
@@ -546,57 +532,10 @@ body.dark #alert-banner { color: var(--brand); }
 @keyframes aiGlow{40%{box-shadow:0 0 0 4px rgba(245,183,0,.35)}}
 @keyframes aiIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes aiDot{0%,80%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-4px);opacity:1}}
-.ring-free-num {
-  font-size: 34px; font-weight: 900; line-height: 1;
-  letter-spacing: -.8px; color: var(--free-t);
-  transition: color .3s;
-}
-.ring-free-num.full { color: var(--taken-t); }
-.ring-free-lbl { font-size: 12px; color: var(--ink-3); font-weight: 500; margin-top: 3px; }
-.ring-sub-row { display: flex; gap: 14px; margin-top: 10px; }
-.ring-sub-item { font-size: 13px; color: var(--ink-3); display: flex; align-items: center; gap: 4px; }
-.ring-sub-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.ring-free-num { font: 700 58px/.82 var(--f-num); letter-spacing: -.02em; color: #EDF2F8; font-variant-numeric: tabular-nums; }
+.ring-free-num.full { color: #FF9C9C; }
+.ring-free-lbl { font-size: 15px; font-weight: 700; }
 
-/* Stat cards */
-.kpi-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-lg); padding: 20px 20px 18px;
-  display: flex; flex-direction: column; justify-content: space-between;
-  box-shadow: var(--sh-xs);
-  transition: background .25s, border-color .25s, box-shadow .15s;
-  min-height: 108px;
-}
-.kpi-card:hover { box-shadow: var(--sh-sm); }
-.kpi-card-top {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-}
-.kpi-icon {
-  width: 38px; height: 38px; border-radius: var(--r-sm);
-  display: flex; align-items: center; justify-content: center; font-size: 19px;
-  flex-shrink: 0;
-}
-.ki-free  { background: rgba(42,157,143,.1); }
-.ki-amber { background: rgba(245,183,0,.12); }
-.ki-gray  { background: var(--sf2); border: 1px solid var(--border); }
-.kpi-val  {
-  font-size: 32px; font-weight: 800; line-height: 1.05; letter-spacing: -.6px;
-  transition: color .3s;
-}
-.kv-free  { color: var(--free-t); }
-.kv-taken { color: var(--taken-t); }
-.kv-amber { color: var(--amber-t); }
-.kv-ink   { color: var(--ink); }
-.kpi-lbl  { font-size: 11.5px; font-weight: 500; color: var(--ink-3); margin-top: 5px; }
-.kpi-bar  {
-  height: 3px; border-radius: 2px; background: var(--border);
-  overflow: hidden; margin-top: 12px;
-}
-.kpi-bar-fill {
-  height: 100%; border-radius: 2px; background: var(--free);
-  transition: width .5s cubic-bezier(.4,0,.2,1), background .3s;
-}
-.kpi-bar-fill.warn { background: var(--brand); }
-.kpi-bar-fill.over { background: var(--taken); }
 
 /* ── Panel ──────────────────────────────────────────────────────── */
 .panel {
@@ -653,13 +592,13 @@ canvas#usage-chart { width: 100%; height: 150px; display: block; cursor: crossha
 }
 .spot-card:not(.dis):not(.loading) { cursor: pointer; }
 .spot-card:not(.dis):not(.loading):hover { transform: translateY(-2px); box-shadow: var(--sh-md); }
-.spot-card.free   { background: rgba(42,157,143,.05); border-color: rgba(42,157,143,.25); }
-.spot-card.taken  { background: rgba(214,69,69,.05);  border-color: rgba(214,69,69,.25); }
+/* 空位才發光；有車的格子退到後面，掃一眼就看得出差別 */
+.spot-card.free   { background: linear-gradient(0deg, rgba(31,181,160,.17), rgba(31,181,160,.02) 70%), var(--surface); border-color: rgba(31,181,160,.38); }
+.spot-card.taken  { background: var(--sf2); border-color: var(--border); }
 .spot-card.dis    { background: var(--sf2); border-color: var(--border); }
 .spot-card.held   { background: rgba(245,183,0,.06); border-color: rgba(245,183,0,.4); }
 .spot-card.held    .sc-accent     { background: var(--brand); }
 .spot-card.held    .sc-label      { color: #A87700; }
-.spot-card.held    .sc-status-dot { background: var(--brand); }
 .spot-card.held    .sc-pill       { background: rgba(245,183,0,.16); color: #8A6200; }
 body.dark .spot-card.held .sc-label, body.dark .spot-card.held .sc-pill { color: var(--brand); }
 .spot-card.loading{ background: var(--sf2); border-color: var(--border); animation: shimmer 1.5s ease infinite; }
@@ -667,11 +606,12 @@ body.dark .spot-card.held .sc-label, body.dark .spot-card.held .sc-pill { color:
 
 /* 3px accent bar top */
 .sc-accent {
-  height: 3px; width: 100%; flex-shrink: 0;
+  position: absolute; left: 14%; right: 14%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0;
   transition: background .25s;
 }
-.spot-card.free    .sc-accent { background: var(--free); }
-.spot-card.taken   .sc-accent { background: var(--taken); }
+.spot-card.free    .sc-accent { background: #1FB5A0; box-shadow: 0 0 14px 1px rgba(31,181,160,.6); }
+body.dark .spot-card.free .sc-accent { background: #3FE0C8; }
+.spot-card.taken   .sc-accent { background: var(--taken); opacity: .55; }
 .spot-card.dis     .sc-accent { background: var(--ink-3); opacity: .35; }
 .spot-card.loading .sc-accent { background: var(--border); }
 
@@ -685,25 +625,13 @@ body.dark .spot-card.held .sc-label, body.dark .spot-card.held .sc-pill { color:
   margin-bottom: 8px;
 }
 .sc-label {
-  font-size: 24px; font-weight: 900; line-height: 1; letter-spacing: -.5px;
+  font: 700 32px/.9 var(--f-num);
 }
 .spot-card.free    .sc-label { color: var(--free-t); }
-.spot-card.taken   .sc-label { color: var(--taken-t); }
+.spot-card.taken   .sc-label { color: var(--ink); }
 .spot-card.dis     .sc-label { color: var(--ink-3); }
 .spot-card.loading .sc-label { color: var(--border); }
 
-/* status dot */
-.sc-status-dot {
-  width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-top: 5px;
-}
-.spot-card.free    .sc-status-dot { background: var(--free); }
-.spot-card.taken   .sc-status-dot { background: var(--taken); animation: pulse-taken 2s infinite; }
-.spot-card.dis     .sc-status-dot { background: var(--ink-3); opacity: .4; }
-.spot-card.loading .sc-status-dot { background: var(--border); }
-@keyframes pulse-taken {
-  0%,100%{ box-shadow: 0 0 0 0 rgba(214,69,69,.5); }
-  50%    { box-shadow: 0 0 0 5px rgba(214,69,69,0); }
-}
 
 .sc-pill {
   display: inline-flex; align-items: center;
@@ -1009,6 +937,13 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
 @media (max-height: 640px) { .login-card { padding-block: 24px; gap: 11px; } }
 .login-lang { position: absolute; top: 14px; right: 14px; color: var(--ink-3); }
 .fp-spot:focus-visible, .btn-manage:focus-visible, .modal button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+/* 按下去要有回應 */
+.modal { animation: pop .22s cubic-bezier(.2,.9,.3,1); }
+@keyframes pop { from { opacity: 0; transform: scale(.95) translateY(8px); } }
+.modal-ok, .modal-cancel, .btn-main, .chip-btn, .aiChips button, .btn-export, .btn-clear, .chart-range-btn { transition: transform .16s cubic-bezier(.2,.8,.2,1), background .15s; }
+.modal-ok:active, .modal-cancel:active, .btn-main:active, .chip-btn:active, .aiChips button:active, .btn-export:active, .btn-clear:active, .chart-range-btn:active, .spot-card:has(.btn-manage:active) { transform: scale(.97); }
+.modal-ok:not(.danger) { background: #F5B700; color: #0D1621; }
+@media (prefers-reduced-motion: reduce) { .modal { animation: none; } }
 </style>
 <script src="/i18n.js"></script>
 <script>window.ICON={building:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></svg>',tree:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-6"/><path d="M12 3l6 8h-3l4 5H5l4-5H6z"/></svg>',chart:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20V11M11 20V5M16 20v-6"/></svg>',mic:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',send:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',speaker:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>',copy:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',download:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',logout:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H4"/></svg>',trash:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',wrench:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',car:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16v-5l2-5h10l2 5v5"/><path d="M3 16h18v3H3zM6 19v2M18 19v2"/></svg>',check:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',key:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',alert:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>'};</script>
@@ -1151,31 +1086,13 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
         <div class="kpi-grid">
           <!-- Ring card -->
           <div class="ring-card">
-            <div class="ring-svg-wrap">
-              <svg viewBox="0 0 100 100">
-                <circle id="ring-track" cx="50" cy="50" r="40"/>
-                <circle id="ring-circle" cx="50" cy="50" r="40"
-                  stroke="#2A9D8F" stroke-dasharray="0 251.33"/>
-              </svg>
-              <div class="ring-center">
-                <div id="ring-pct">0%</div>
-                <div class="ring-pct-lbl">使用</div>
-              </div>
-            </div>
-            <div class="ring-info">
+            <div class="ring-top">
               <div class="ring-free-num" id="kpi-free">–</div>
               <div class="ring-free-lbl">可用空位</div>
-              <div class="ring-sub-row">
-                <div class="ring-sub-item">
-                  <span class="ring-sub-dot" style="background:var(--free)"></span>
-                  室內 <span id="ring-indoor">–</span>
-                </div>
-                <div class="ring-sub-item">
-                  <span class="ring-sub-dot" style="background:var(--brand)"></span>
-                  室外 <span id="ring-outdoor">–</span>
-                </div>
-              </div>
+              <div class="ring-use"><b id="ring-pct">0%</b>使用率</div>
             </div>
+            <div class="segs" id="segs" role="img"></div>
+            <div class="ring-sub-row"><span>室內 <b id="ring-indoor">–</b> 空</span><span>室外 <b id="ring-outdoor">–</b> 空</span></div>
           </div>
         <div class="ai-row">
                     <form class="aiAsk" id="ai-ask"><input id="ai-q" maxlength="200" placeholder="問 AI：今天哪格最忙？" enterkeyhint="send" autocomplete="off" aria-label="問 AI 問題"><button type="button" class="aiMic" id="ai-mic" aria-label="語音提問"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" id="ai-ask-btn" aria-label="送出問題"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
@@ -2236,18 +2153,11 @@ function renderKPI() {
   const pct  = S.loaded ? usePct(ALL) : 0;   // 使用率＝有車 ÷ 可用車位（不含維修中，同使用者網頁）
   const full = S.loaded && free === 0;
 
-  // Ring chart
-  const CIRC = 251.33;
-  const ringEl = document.getElementById('ring-circle');
-  if (ringEl) {
-    const filled = S.loaded ? (CIRC * pct / 100) : 0;
-    ringEl.style.strokeDasharray = `${filled} ${CIRC}`;
-    // Color based on occupancy
-    let ringColor = '#2A9D8F';
-    if (pct >= 100) ringColor = '#D64545';
-    else if (pct >= 75) ringColor = '#F5B700';
-    ringEl.style.stroke = ringColor;
-  }
+  // 光條：只改 class，顏色才會平順地變
+  const segs = document.getElementById('segs');
+  if (!segs.children.length) segs.innerHTML = ALL.map(() => '<i></i>').join('');
+  ALL.forEach((k, i) => { const c = !S.loaded ? '' : S.disabled[k] ? 'off' : S.occupied[k] ? 'taken' : heldUntil(k) ? 'held' : 'free'; if (segs.children[i].className !== c) segs.children[i].className = c; });
+  segs.setAttribute('aria-label', S.loaded ? `${ALL.filter(isFree).map(label).join('、')} 是空位` : '讀取中');
   const ringPctEl = document.getElementById('ring-pct');
   if (ringPctEl) {
     if (S.loaded) { countUp(ringPctEl, prevKPI.pct, pct, '%'); }
@@ -2326,7 +2236,6 @@ function buildCard(key) {
     <div class="sc-body">
       <div class="sc-top-row">
         <div class="sc-label">${lbl}</div>
-        <div class="sc-status-dot"></div>
       </div>
       <div class="sc-pill">${status}</div>
       <div class="sc-for" data-for="${key}"></div>

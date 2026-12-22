@@ -24,18 +24,20 @@
 <style>
   /* 版面：深色柏油「停車場俯視圖」當主角，下方是摘要、建議、清單；底部固定工具列 */
   :root{
-    --bg:#EDEFEC; --surface:#FFFFFF; --text:#17202A; --muted:#5B6672; --hair:#DCE0DC;
-    --asphalt:#1F2933; --asphalt-2:#2A3540; --paint:#F5B700; --free:#2A9D8F; --taken:#D64545; --off:#8A94A0;
-    --bar:rgba(255,255,255,.82);
+    --bg:#E7EBF1; --surface:#FFFFFF; --text:#0D1621; --muted:#525E6C; --hair:#D3DAE3;
+    --glow:#1FB5A0; --glow-s:rgba(31,181,160,.55); --seg-off:#BCC6D2; --asphalt:#131C27; --asphalt-2:#2A3540; --paint:#F5B700; --free:#2A9D8F; --taken:#D64545; --off:#8A94A0;
+    --bar:rgba(255,255,255,.72);
     --f-num:"Barlow Condensed","DIN Alternate","Arial Narrow",sans-serif;
     --f-text:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
   }
   @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-    --bg:#11161B; --surface:#1A222A; --text:#EEF1F3; --muted:#9AA5B1; --hair:#29323B;
-    --asphalt:#0C1116; --asphalt-2:#18212A; --bar:rgba(26,34,42,.82); color-scheme:dark } }
+    --bg:#070B11; --surface:#111924; --text:#EDF2F8; --muted:#94A3B5; --hair:#212D3B;
+    --glow:#3FE0C8; --glow-s:rgba(63,224,200,.6); --seg-off:#33414F;
+    --asphalt:#0C1116; --asphalt-2:#18212A; --bar:rgba(20,29,41,.72); color-scheme:dark } }
   :root[data-theme="dark"]{
-    --bg:#11161B; --surface:#1A222A; --text:#EEF1F3; --muted:#9AA5B1; --hair:#29323B;
-    --asphalt:#0C1116; --asphalt-2:#18212A; --bar:rgba(26,34,42,.82); color-scheme:dark }
+    --bg:#070B11; --surface:#111924; --text:#EDF2F8; --muted:#94A3B5; --hair:#212D3B;
+    --glow:#3FE0C8; --glow-s:rgba(63,224,200,.6); --seg-off:#33414F;
+    --asphalt:#0C1116; --asphalt-2:#18212A; --bar:rgba(20,29,41,.72); color-scheme:dark }
 
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0}
@@ -101,8 +103,6 @@
   .sum .lbl span{font-size:13px;color:var(--muted)}
   .sum .use{margin-left:auto;text-align:right;padding-bottom:4px;min-width:96px}
   .sum .use .num{font-size:22px;font-weight:600}
-  .meter{height:4px;border-radius:4px;background:var(--hair);margin-top:6px;overflow:hidden}
-  .meter i{display:block;height:100%;width:0;background:var(--paint);transition:width .5s,background .5s}
   .stamp{font-size:12px;color:var(--muted);padding:0 4px}
 
   /* 建議 */
@@ -313,7 +313,7 @@
   /* 展示模式（?show）：專題展攤位用的大螢幕畫面 */
   .credit{font-size:12px;color:var(--muted);text-align:center;margin:14px 0 0;opacity:.8}
   body:not(.show) .showonly{display:none!important}
-  body.show{--bg:#11161B;--surface:#1A222A;--text:#EEF1F3;--muted:#9AA5B1;--hair:#29323B;--asphalt:#0C1116;--asphalt-2:#18212A;color-scheme:dark;overflow:hidden}
+  body.show{--bg:#070B11;--surface:#111924;--text:#EDF2F8;--muted:#94A3B5;--hair:#212D3B;--glow:#3FE0C8;--glow-s:rgba(63,224,200,.6);--seg-off:#33414F;--asphalt:#0C1116;--asphalt-2:#18212A;color-scheme:dark;overflow:hidden}
   body.show .dock,body.show .pick,body.show .hold-card,body.show .mine-card,body.show #listH,body.show #list,body.show .hint,body.show .credit,body.show .installbtn,body.show .stamp{display:none!important}
   body.show main{padding:0;height:100vh}
   body.show .wrap{max-width:none;padding:clamp(16px,2.4vw,40px)}
@@ -488,6 +488,47 @@
   .more h2{margin-top:10px}
   body.show .more{display:contents} body.show .more > summary{display:none}
   :root,body,.list,.sum,.lot{transition:background-color .4s,color .4s}
+
+  /* ── 質感：停車場的燈光是主角，其他元件保持安靜 ── */
+  /* 光條：一段就是一格車位，順序和停車場一樣 */
+  .segs{display:flex;gap:5px}
+  .segs i{flex:1;height:8px;border-radius:3px;background:var(--seg-off);transition:background .5s,box-shadow .5s,transform .5s}
+  .segs i:nth-child(5){margin-left:9px}
+  .segs .free{background:var(--glow);box-shadow:0 0 14px -1px var(--glow-s)}
+  .segs .taken{background:var(--taken);opacity:.9}
+  .segs .held,.segs .myheld{background:var(--paint,#F5B700)}
+  .segs .off{background:none;box-shadow:inset 0 0 0 1.5px var(--seg-off)}
+  .segs{margin:14px 4px 8px}
+  body:not(.show){background:radial-gradient(90% 420px at 50% 190px,var(--halo),transparent 70%) no-repeat,var(--bg)}
+  :root{--halo:rgba(255,255,255,.95)}
+  @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--halo:rgba(38,92,112,.34)} }
+  :root[data-theme="dark"]{--halo:rgba(38,92,112,.34)}
+  .lot{background:linear-gradient(168deg,#1B2735,var(--asphalt) 55%,#0C131C);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+  .lot::after{opacity:.5}
+  .bay{border-left-color:rgba(245,183,0,.5)} .bay:last-child{border-right-color:rgba(245,183,0,.5)}
+  .bay.free{background:radial-gradient(85% 62% at 50% 100%,rgba(63,224,200,.34),rgba(63,224,200,.07) 62%,transparent)}
+  .bay.free::after{content:"";position:absolute;left:16%;right:16%;bottom:0;height:2px;border-radius:2px;background:#6FF3DF;box-shadow:0 0 12px 2px rgba(63,224,200,.75);pointer-events:none}
+  .bay.free .light{background:#4FE8D1;box-shadow:0 0 12px 3px rgba(63,224,200,.7)}
+  .bay.free .ground{color:#9BF5E7} .bay.free .pmark{color:rgba(140,243,228,.42)}
+  .bay.best::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 75% at 50% 100%,rgba(63,224,200,.5),transparent 75%);animation:breathe 3.2s ease-in-out infinite;pointer-events:none}
+  @keyframes breathe{0%,100%{opacity:.1}50%{opacity:1}}
+  .bay.taken .ground{color:rgba(255,255,255,.7)}
+  .sum .big{letter-spacing:-.02em}
+  .pick{box-shadow:0 14px 30px -16px rgba(200,145,0,.75),inset 0 1px 0 rgba(255,255,255,.45)}
+  .pick.full,.pick.wait{box-shadow:none}
+  .pick > svg{width:36px;height:36px;padding:9px;border-radius:50%;background:rgba(13,22,33,.12);transition:transform .25s}
+  .list,.peak{box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 18px 40px -30px rgba(13,22,33,.5)}
+  /* 工具列：浮在畫面上的一片玻璃 */
+  .dock{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-width:496px;margin:0 auto;padding:7px 8px;border:1px solid var(--hair);border-radius:22px;box-shadow:0 18px 40px -14px rgba(5,10,16,.45),inset 0 1px 0 rgba(255,255,255,.2)}
+  .dock button{min-height:50px;justify-content:center;border-radius:16px;transition:background .2s}
+  .dock button.on{background:var(--hair)}
+  /* 按下去要有回應 */
+  .pick,.btn,.navrow a,.iconbtn,.dock button,.aiChips button,.setmenu button{transition:transform .16s cubic-bezier(.2,.8,.2,1),background .2s,filter .2s}
+  .pick:active,.btn:active,.navrow a:active,.iconbtn:active,.dock button:active,.aiChips button:active{transform:scale(.965)}
+  .setmenu{transform-origin:calc(100% - 20px) 0;animation:pop .2s cubic-bezier(.2,.9,.3,1)}
+  @keyframes pop{from{opacity:0;transform:scale(.94) translateY(-6px)}}
+  main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 112px)}
+  @media (min-width:760px){ .dock{margin:0;left:calc(max(0px,50% - 590px) + min(50%,590px)*.56);right:auto;max-width:none;width:420px;bottom:18px} main{padding-bottom:120px} }
   [hidden]{display:none!important}
   @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
 .ic{display:inline-block;vertical-align:-0.15em;flex:none}
@@ -525,8 +566,9 @@
   <div class="sum">
     <div class="big num" id="free">–</div>
     <div class="lbl"><b>個空位</b><span id="usable">共 8 格</span></div>
-    <div class="use"><span class="num" id="pct">–</span><span style="font-size:12px;color:var(--muted)"> 使用率</span><svg class="spark" id="spark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"></svg><div class="meter"><i id="meter"></i></div></div>
+    <div class="use"><span class="num" id="pct">–</span><span style="font-size:12px;color:var(--muted)"> 使用率</span><svg class="spark" id="spark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"></svg></div>
   </div>
+  <div class="segs" id="segs" role="img"></div>
   <div class="stamp" id="stamp">讀取中…</div>
   <div class="ask" id="ask" hidden><span id="askT"></span><button class="y" id="askYes">已離場</button><button id="askNo">不是我</button></div>
   <div class="kpis showonly"><div><b class="num" id="kStay">–</b><span>平均停車（分鐘）</span></div><div><b class="num" id="kMoves">0</b><span>開機後進出次數</span></div><div><b class="num" id="kNext">–</b><span>預計下一個空位</span></div></div>
@@ -810,8 +852,7 @@ function render(){
     const n = nextFree(); $("kNext").textContent = free.length ? "有空位" : n ? hm(Math.max(n, Date.now())) : "–"; $("kNext").style.fontSize = free.length ? "clamp(24px,2.2vw,36px)" : ""; }
   $("usable").textContent = `共 ${usable.length} 格可停` + (usable.length < 8 ? `，${8 - usable.length} 格維修中` : "");
   $("pct").textContent = S.loaded ? Math.round(used * 100) + "%" : "–";
-  $("meter").style.width = (S.loaded ? used * 100 : 0) + "%";
-  $("meter").style.background = used >= .75 ? "var(--taken)" : "var(--paint)";
+  drawSegs();
   stamp();
 
   const held = myHold();
@@ -819,6 +860,7 @@ function render(){
   const pe = $("pick");
   pe.className = "pick " + (!S.loaded ? "wait" : pick ? "" : "full");
   pe.dataset.pick = pick || "";
+  if (pick && !S.route) { const b = document.querySelector(`.bay[data-k="${pick}"]`); if (b) b.classList.add("best"); }   // 建議的那格燈光會呼吸
   $("pickId").textContent = !S.loaded ? "–" : pick ? label(pick) : "滿";
   $("pickTitle").textContent = !S.loaded ? (S.failed ? "無法連線" : "讀取中") : held ? "你保留的車位，點我看路線" : pick ? "建議停這格，點我看路線" : "目前沒有空位";
   $("pickSub").textContent = !S.loaded ? (S.failed ? "請檢查網路後重新整理" : "") : pick ? (isIn(pick) ? "室內，有雨棚" : "室外，露天")
@@ -860,6 +902,12 @@ function render(){
   if (S.route) requestAnimationFrame(drawRoute);
 }
 
+// 光條：只改 class，顏色才會平順地變
+function drawSegs(){
+  const el = $("segs"); if (!el.children.length) el.innerHTML = KEYS.map(() => "<i></i>").join("");
+  KEYS.forEach((k, i) => { const c = S.loaded ? status(k) : ""; if (el.children[i].className !== c) el.children[i].className = c; });
+  el.setAttribute("aria-label", S.loaded ? KEYS.filter(k => status(k) === "free").map(label).join("、") + " 是空位" : "讀取中");
+}
 // 數字滾動
 function tween(el, to){
   if (to == null) { el.textContent = "–"; S.shownFree = null; return; }
@@ -1005,6 +1053,8 @@ $("b3d").onclick = () => set3d(!$("lot").classList.contains("d3"));
 $("endGuide").onclick = endRoute;
 $("askYes").onclick = () => { S.mine = null; store.set("sp_mycar", null); $("ask").hidden = true; toast("已清除停車記錄，一路順風"); render(); };
 $("askNo").onclick = () => { $("ask").hidden = true; };
+// 手機輕震一下，讓重要按鈕有手感（不支援的裝置會略過）
+document.addEventListener("click", e => { if (navigator.vibrate && e.target.closest(".bay,.pick,.btn,.dock button")) navigator.vibrate(8); });
 // 設定選單：點外面或按 Esc 關閉
 const setMenu = open => { $("setMenu").hidden = !open; $("bSet").setAttribute("aria-expanded", open); };
 $("bSet").onclick = () => setMenu($("setMenu").hidden);
@@ -1048,7 +1098,7 @@ function scene(){
   const root = document.documentElement;
   if (mode === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode === "night" ? "dark" : "light");
   const tc = document.querySelector('meta[name="theme-color"]');
-  if (tc && !SHOW) tc.content = mode === "night" ? "#11161B" : mode === "day" ? "#EDEFEC" : "#1F2933";
+  if (tc && !SHOW) tc.content = mode === "night" ? "#070B11" : mode === "day" ? "#E7EBF1" : "#1F2933";
   $("bModeV").textContent = MODE_NAMES[mode];
   $("bMode").setAttribute("aria-label", `目前：${MODE_NAMES[mode]}模式，點一下切換`);
 }
@@ -1102,7 +1152,7 @@ $("bSound").onclick = () => { unlockAudio(); S.sound = !S.sound; $("bSound").set
 // 展示模式：時鐘、螢幕常亮、全螢幕
 if (SHOW) {
   document.body.classList.add("show");
-  { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = "#11161B"; }
+  { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = "#070B11"; }
   const tick = () => { $("clock").textContent = new Date().toLocaleTimeString("zh-TW", {hour:"2-digit", minute:"2-digit", hour12:false}); };
   tick(); setInterval(tick, 10000);
   let lock = null;
