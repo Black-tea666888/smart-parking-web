@@ -191,3 +191,12 @@ for (const name of ["user", "admin", "owner"]) for (const dark of [false, true])
     }), [], tab || name);
   }
 }));
+
+// Accessibility audit (axe): screen reader names, landmarks, headings
+const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8"), tab = t => p => p.evaluate(t => document.querySelector(`.sb-item[data-tab="${t}"]`).click(), t);
+for (const [name, o, act] of [["user", {}], ["user settings", {}, p => p.click("#bSet")], ["user sheet", {}, p => p.click('#list [data-k="indoor3"]')], ["admin", admin], ["admin dialog", admin, p => p.click('.spot-card[data-key="indoor2"] .btn-manage')],
+  ["admin events", admin, tab("events")], ["admin floor plan", admin, tab("map")], ["admin sign-in", { path: "/" }], ["owner", owner, p => openAll(p)], ["owner sign-in", { path: "/owner/" }]])
+  test(`axe: ${name}`, () => page(o, async p => {
+    if (o === admin) await ready(p); else await p.waitForTimeout(800); if (act) await act(p); await p.waitForTimeout(500); await p.evaluate(AXE);
+    assert.deepEqual(await p.evaluate(async () => (await axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(" ")).join(", ")}`)), []);
+  }));
