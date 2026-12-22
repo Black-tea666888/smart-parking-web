@@ -18,6 +18,9 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://smart-parking-8df51.web.app/user/">
 <meta property="og:image" content="https://smart-parking-8df51.web.app/user/icon-512.png">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.0.0/firebase-database.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.0.0/firebase-app-check.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -1237,13 +1240,14 @@ if (!standalone) {
 
 async function connect(){
   try {
-    const { initializeApp } = await import(SDK + "firebase-app.js");
-    const { getDatabase, ref, onValue, query, orderByChild, limitToLast, set, remove, get } = await import(SDK + "firebase-database.js");
+    // 三個檔同時下載；一個一個等，慢網路會多等好幾趟
+    const [{ initializeApp }, { getDatabase, ref, onValue, query, orderByChild, limitToLast, set, remove, get }, appCheck] = await Promise.all(
+      [import(SDK + "firebase-app.js"), import(SDK + "firebase-database.js"), import(SDK + "firebase-app-check.js").catch(e => { console.warn(e); return null; })]);
     const fbApp = initializeApp(firebaseConfig); S.fbApp = fbApp;
     // App Check（reCAPTCHA Enterprise）：2026/11/2 起 Firebase AI Logic 強制要求；載入失敗不影響車位資料
     // Demo 裝置可在 localStorage 放偵錯符記（不寫在程式裡）：localStorage.appCheckDebugToken = "<符記>"
     try { const t = localStorage.getItem("appCheckDebugToken"); if (t) self.FIREBASE_APPCHECK_DEBUG_TOKEN = t; } catch (e) {}
-    try { const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import(SDK + "firebase-app-check.js");
+    if (appCheck) try { const { initializeAppCheck, ReCaptchaEnterpriseProvider } = appCheck;
       initializeAppCheck(fbApp, { provider: new ReCaptchaEnterpriseProvider("6LdUZv4tAAAAAD22iprZ1eIdtkgLrvGzBBfOIijp"), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn(e); }
     const db = getDatabase(fbApp);
     let lastPark = "";
