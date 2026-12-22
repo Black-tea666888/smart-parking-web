@@ -157,6 +157,6 @@ firebase deploy --only hosting
 ```
 
 Every push to `main` runs the tests and, if they pass, deploys through GitHub Actions (`.github/workflows/deploy.yml`) and appears under **Deployments**.
-It needs the repository secret `FIREBASE_SERVICE_ACCOUNT_SMART_PARKING_8DF51` (created by `firebase init hosting:github`); without it the workflow only prints a warning.
+It needs the repository secret `FIREBASE_SERVICE_ACCOUNT_SMART_PARKING_8DF51` (created by `firebase init hosting:github`); without it the `deploy` job is skipped and nothing is published.
 
 `database.rules.json` is not in this public repository because it contains the owner's email.

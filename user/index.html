@@ -837,11 +837,11 @@ function render(){
   // 重畫會換掉整排按鈕，先記住鍵盤／報讀器停在哪一格，畫完放回去
   const fe = document.activeElement, fk = fe && fe.closest && fe.closest("[data-k]"), fbox = fk && fk.closest("#rowIn,#rowOut,#list");
   const bay = (k, anim) => { const s = status(k);
-    return `<button class="bay ${s}${anim && S.arrive.has(k) ? " arrive" : ""}${mineKey === k ? " mine" : ""}" data-k="${k}" aria-label="${label(k)} ${word[s]}">
+    return `<button class="bay ${s}${anim && S.arrive.has(k) ? " arrive" : ""}${mineKey === k ? " mine" : ""}" data-k="${k}">
       <span class="light"></span>
-      ${s === "taken" ? car(k) : (s === "held" || s === "myheld") ? `<span class="lock">${lockSvg}<span class="num" data-until="${heldBy(k).until}">${mmss(heldBy(k).until - srvNow())}</span></span>` : `<span class="pmark">${s === "off" ? "維修" : "P"}</span>`}
+      ${s === "taken" ? car(k) : (s === "held" || s === "myheld") ? `<span class="lock">${lockSvg}<span class="num" data-until="${heldBy(k).until}">${mmss(heldBy(k).until - srvNow())}</span></span>` : `<span class="pmark" aria-hidden="true">${s === "off" ? "維修" : "P"}</span>`}
       ${anim && s !== "taken" && S.leave.has(k) ? `<span class="ghostcar ${isIn(k) ? "in" : "out"}">${car(k)}</span>` : ""}
-      <span class="ground">${label(k)}</span>
+      <span class="ground">${label(k)}</span><span class="sr">${word[s]}</span>
       ${mineKey === k ? '<span class="tagme">我的車</span>' : ""}
     </button>`; };
   put($("rowIn"), KEYS.slice(0,4).map(k => bay(k)).join(""), () => KEYS.slice(0,4).map(k => bay(k, true)).join(""));
@@ -1061,7 +1061,7 @@ $("sHold").onclick = () => {
 function cancelHold(k){ S.holdCancelled = true; S.writeHold(k, null).then(ok => { if (ok === false) S.holdCancelled = false; }); toast("已取消保留"); }
 $("holdCancel").onclick = () => { const k = myHold(); if (k && S.writeHold) cancelHold(k); };
 // 2D／3D 切換（預設 3D，記住選擇）
-const set3d = on => { $("lot").classList.toggle("d3", on); $("b3dV").textContent = on ? "立體" : "平面"; $("b3d").setAttribute("aria-label", on ? "切換成平面" : "切換成立體"); store.set("sp_flat", on ? null : 1); if (S.route) requestAnimationFrame(drawRoute); };
+const set3d = on => { $("lot").classList.toggle("d3", on); $("b3dV").textContent = on ? "立體" : "平面"; store.set("sp_flat", on ? null : 1); if (S.route) requestAnimationFrame(drawRoute); };
 set3d(!store.get("sp_flat"));
 $("b3d").onclick = () => set3d(!$("lot").classList.contains("d3"));
 $("endGuide").onclick = endRoute;
@@ -1116,7 +1116,6 @@ function scene(){
   const tc = document.querySelector('meta[name="theme-color"]');
   if (tc && !SHOW) tc.content = mode === "night" ? "#070B11" : mode === "day" ? "#E7EBF1" : "#1F2933";
   $("bModeV").textContent = MODE_NAMES[mode];
-  $("bMode").setAttribute("aria-label", `目前：${MODE_NAMES[mode]}模式，點一下切換`);
 }
 $("bMode").onclick = () => {
   mode = {auto:"day", day:"night", night:"auto"}[mode]; store.set("sp_mode", mode === "auto" ? null : mode); scene();
@@ -1430,6 +1429,7 @@ async function aiShared(key, data, gen){
 }
 // mode：沒給＝推薦車位；{q}＝自己打的問題；{notice}＝狀態改變時主動提醒
 async function askAi(onText, {q, notice} = {}){
+  if (Q.has("demo")) return AI_FAIL;   // 示範模式沒有連 AI，直接用本機推薦
   try {
     // 手機網路慢時資料可能還在讀取（慢速 3G 約 30 秒），先等最多 30 秒
     for (let i = 0; i < 60 && !(S.fbApp && S.loaded); i++) await new Promise(r => setTimeout(r, 500));
@@ -1497,7 +1497,7 @@ if (SHOW) { let idle = 0, i = 0;
 if (Q.has("car")) { const go = () => { if (!S.mine && !S.loaded) return setTimeout(go, 300); S.mine ? showRoute(S.mine.key) : toast("還沒記錄車位：點你停的格子，再按「我停在這格」"); }; go(); }
 render();
 
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(e => console.warn(e));
 // 導航到停車場：Apple 地圖／Google 地圖（目的地改這裡）
 const NAV_DEST = "臺中市北區三民路三段129號 國立臺中科技大學";
 (() => {

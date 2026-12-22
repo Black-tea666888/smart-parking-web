@@ -21,23 +21,32 @@ jobs:
       - run: npm test
         working-directory: tests
 
-  deploy:
+  # Without the key nothing can be published, so the deploy job is skipped instead of showing as done
+  key:
     needs: test   # a failing test keeps the current site online
     if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
+    steps:
+      - id: check
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SMART_PARKING_8DF51 }}
+        run: |
+          if [ -n "$KEY" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "::warning::NOT PUBLISHED: the secret FIREBASE_SERVICE_ACCOUNT_SMART_PARKING_8DF51 is missing. Run: firebase init hosting:github"
+          echo "## Not published: the Firebase key is missing. Run \`firebase init hosting:github\`." >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: key
+    if: needs.key.outputs.ok == 'true'
     runs-on: ubuntu-latest
     environment:
       name: production
       url: https://smart-parking-8df51.web.app/user/
-    env:
-      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SMART_PARKING_8DF51 != '' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check for the Firebase service account secret
-        if: env.HAS_KEY != 'true'
-        run: echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT_SMART_PARKING_8DF51 is not set yet, so nothing was deployed."
-      - name: Deploy to the live site
-        if: env.HAS_KEY == 'true'
-        uses: FirebaseExtended/action-hosting-deploy@v0
+      - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SMART_PARKING_8DF51 }}
