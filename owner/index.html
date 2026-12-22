@@ -142,7 +142,9 @@ button { cursor: pointer; }
   padding: 12px max(16px, env(safe-area-inset-left)); padding-top: max(12px, env(safe-area-inset-top));
 }
 .top-in { max-width: 920px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
-.top .logo { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; margin: 0; box-shadow: none; }
+.login-card { position: relative; }
+.modal button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.top .logo { flex: none; width: 36px; height: 36px; border-radius: 10px; font-size: 20px; margin: 0; box-shadow: none; }
 .top-title { font-weight: 800; font-size: 16px; letter-spacing: -.3px; }
 .top-sub { font-size: 12px; color: var(--ink-3); }
 .top-sp { flex: 1; }
@@ -230,11 +232,15 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
 .it-act { display: flex; gap: 6px; }
 .empty { text-align: center; color: var(--ink-3); font-size: 13.5px; padding: 26px 10px; }
 
+@media (max-width: 400px) { .top-in { flex-wrap: wrap; } }
 @media (max-width: 640px) {
   .login-card { padding: 36px 24px; }
   .row2, .roles, .perms { grid-template-columns: 1fr; }
   .log-row { grid-template-columns: 1fr; gap: 2px; }
   .top-sub, .hide-sm { display: none; }
+  .top-in { gap: 8px; }
+  .top-title { font-size: 15px; line-height: 1.25; }
+  .top .chip-btn { padding-inline: 10px; }
   .item { grid-template-columns: 36px 1fr; }
   .avatar { width: 36px; height: 36px; font-size: 14px; }
   .it-act { grid-column: 1 / -1; justify-content: flex-end; }
@@ -242,6 +248,11 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
   .toast { max-width: none; }
 }
 .ic{display:inline-block;vertical-align:-0.15em;flex:none}
+/* 手機橫放時登入框比螢幕高：可以捲動，上面不會被切掉 */
+#login-overlay { overflow-y: auto; }
+.login-card { margin: auto; flex: none; max-width: min(400px, calc(100% - 32px)); }
+@media (max-height: 640px) { .login-card { padding-block: 24px; gap: 11px; } }
+.login-lang { position: absolute; top: 14px; right: 14px; color: var(--ink-3); }
 </style>
 <script src="/i18n.js"></script>
 <script>window.ICON={building:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></svg>',tree:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-6"/><path d="M12 3l6 8h-3l4 5H5l4-5H6z"/></svg>',chart:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20V11M11 20V5M16 20v-6"/></svg>',mic:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',send:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',speaker:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>',copy:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',download:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',logout:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H4"/></svg>',trash:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',wrench:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',car:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16v-5l2-5h10l2 5v5"/><path d="M3 16h18v3H3zM6 19v2M18 19v2"/></svg>',check:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',key:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',alert:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>'};</script>
@@ -251,6 +262,7 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
 <!-- 登入 ─────────────────────────────────────────────────────────── -->
 <div id="login-overlay">
   <div class="login-card">
+    <button type="button" data-lang class="login-lang"></button>
     <div class="logo">P</div>
     <div class="login-title">業主權限管理</div>
     <div class="login-sub" id="login-sub">請用業主信箱登入</div>
@@ -278,6 +290,7 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
       <div class="top-sub" id="me"></div>
     </div>
     <div class="top-sp"></div>
+    <button type="button" data-lang></button>
     <a class="chip-btn" href="/">前往後台</a>
     <button class="chip-btn hide-sm" id="btn-dark" type="button">外觀</button>
     <button class="chip-btn danger" id="btn-logout" type="button">登出</button>
@@ -350,7 +363,7 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
   </section>
 </main>
 
-<div class="modal-bg hidden" id="modal-bg">
+<div class="modal-bg hidden" id="modal-bg" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-msg">
   <div class="modal">
     <div class="modal-icon" id="modal-icon"></div>
     <div class="modal-title" id="modal-title"></div>
@@ -410,10 +423,19 @@ function showModal(title, msg, { okLabel = '確認', danger = false, icon = '' }
     $('modal-ok').textContent = okLabel;
     $('modal-ok').className = 'modal-ok' + (danger ? ' danger' : '');
     $('modal-bg').classList.remove('hidden');
+    modalFocus(true, danger);
   });
+}
+// 對話框打開時，後面的畫面不能操作；關閉後回到原本的按鈕
+let _modalFrom = null;
+function modalFocus(open, danger) {
+  [...document.body.children].forEach(e => { if (e.id !== 'modal-bg' && e.id !== 'toast-wrap' && e.tagName !== 'SCRIPT') e.inert = open; });
+  if (open) { _modalFrom = document.activeElement; document.getElementById(danger ? 'modal-cancel' : 'modal-ok').focus(); }
+  else if (_modalFrom && _modalFrom.isConnected) _modalFrom.focus({ preventScroll: true });
 }
 function closeModal(v) {
   $('modal-bg').classList.add('hidden');
+  modalFocus(false);
   if (_modalResolve) { _modalResolve(v); _modalResolve = null; }
 }
 $('modal-ok').addEventListener('click', () => closeModal(true));

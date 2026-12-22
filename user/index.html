@@ -67,7 +67,7 @@
   .tree{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#6CC08A,#3E9461 45%,#24603F 75%);box-shadow:2px 4px 0 rgba(0,0,0,.35)}
   .tree.s{width:18px;height:18px}
   .lamp{width:8px;height:8px;border-radius:50%;background:#FFE9A8;box-shadow:0 0 12px 5px rgba(255,214,110,.45)}
-  .row{display:grid;grid-template-columns:repeat(4,1fr)}
+  .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
   .bay{position:relative;height:118px;border-left:2px solid rgba(245,183,0,.7);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 0 6px;color:#fff;transition:background .3s}
   .bay:last-child{border-right:2px solid rgba(245,183,0,.7)}
   .bay:active{background:rgba(255,255,255,.06)}
@@ -467,6 +467,7 @@
   @media (max-width:480px){ .t-long{display:none} .t-short{display:inline} }
   main{overflow-x:clip}
   @media (max-width:440px){ .top{gap:6px} .top h1{font-size:16px} #liveText{display:none} .viewbtn,.iconbtn{padding:5px 8px;margin-left:2px} }
+  @media (max-width:360px){ .iconbtn.mode{font-size:0;gap:0} }
   body.show #bBig{display:none}
   .iconbtn.mode{display:inline-flex;align-items:center;gap:4px}
   .iconbtn.mode svg{width:14px;height:14px}
@@ -483,7 +484,7 @@
   <div class="top">
     <div class="mark" aria-hidden="true">P</div>
     <h1><span class="t-long">雲端載重智慧車位偵測</span><span class="t-short">智慧車位</span></h1>
-    <button class="viewbtn" id="b3d" aria-pressed="true">2D</button><button class="iconbtn mode" id="bMode" aria-label="白天／夜晚模式"></button><button class="iconbtn" id="bBig" aria-pressed="false" aria-label="大字模式">Aa</button><button class="iconbtn showonly" id="bSound" aria-pressed="false">音效</button>
+    <button class="viewbtn" id="b3d" aria-pressed="true">2D</button><button class="iconbtn mode" id="bMode" aria-label="白天／夜晚模式"></button><button class="iconbtn" id="bBig" aria-pressed="false" aria-label="大字模式">Aa</button><button class="iconbtn" type="button" data-lang></button><button class="iconbtn showonly" id="bSound" aria-pressed="false">音效</button>
     <div class="live" id="live"><i></i><span id="liveText">連線中</span></div>
     <button class="installbtn" id="installBtn" hidden>安裝</button>
     <span class="clock showonly" id="clock"></span><button class="fsbtn showonly" id="fsBtn" hidden>全螢幕</button>
@@ -705,9 +706,21 @@ function applyParking(val){
   if (S.alert && freed.length) notify(`${freed.map(label).join("、")} 空出來了`);
   render();
   S.arrive.clear(); S.leave.clear();
-  if (!S.coached && !SHOW && !store.get("sp_intro")) { S.coached = true; setTimeout(startCoach, 700); }
+  if (!S.coached && !S.stale && !SHOW && !store.get("sp_intro")) { S.coached = true; setTimeout(startCoach, 700); }
 }
 
+// 離線打開時，先顯示這台裝置上次收到的車位（24 小時內），並標明是舊資料
+function showLast(){
+  const l = store.get("sp_last");
+  if (S.loaded || !l || !l.v || Date.now() - l.t > 86400000) return;
+  S.stale = true; S.disabled = l.d || {}; applyParking(l.v); S.lastSync = l.t; render();
+}
+// 收到真正的即時資料：舊資料和新資料的差別不當成「剛剛有車進出」
+function applyLive(val){
+  if (S.stale) { S.stale = false; S.loaded = false; S.hist = []; }
+  applyParking(val);
+  store.set("sp_last", {v:val, d:S.disabled, t:Date.now()});
+}
 let tt;
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2800); }
 // 提示音（Web Audio，第一次按按鈕後才能播放）
@@ -751,6 +764,8 @@ function render(){
   $("liveText").textContent = S.failed ? "無法連線" : dOff ? "感測器離線" : S.online ? "即時" : S.loaded ? "離線" : "連線中";
   $("lot").classList.toggle("wait", !S.loaded);
 
+  // 重畫會換掉整排按鈕，先記住鍵盤／報讀器停在哪一格，畫完放回去
+  const fe = document.activeElement, fk = fe && fe.closest && fe.closest("[data-k]"), fbox = fk && fk.closest("#rowIn,#rowOut,#list");
   const bay = k => { const s = status(k);
     return `<button class="bay ${s}${S.arrive.has(k) ? " arrive" : ""}${mineKey === k ? " mine" : ""}" data-k="${k}" aria-label="${label(k)} ${word[s]}">
       <span class="light"></span>
@@ -810,6 +825,8 @@ function render(){
     return `<button class="li ${s}" data-k="${k}"><span class="d"></span><span class="id">${label(k)}</span>
       <span class="s">${word[s]}${(s === "held" || s === "myheld") ? ` <span class="cd" data-until="${heldBy(k).until}">${mmss(heldBy(k).until - srvNow())}</span>` : ""}${mineKey === k ? '<span class="me">我的車</span>' : ""}</span>
       <span class="w">${isIn(k) ? "室內" : "室外"}${S.loaded && s !== "off" ? `・<span data-ago>${agoText()}</span>` : ""}</span></button>`; }).join("");
+
+  if (fbox && !fk.isConnected) { const n = fbox.querySelector(`[data-k="${fk.dataset.k}"]`); if (n) n.focus({preventScroll:true}); }
 
   renderPeak();
   $("feedBox").hidden = !S.events.length && !SHOW;
@@ -922,11 +939,14 @@ function fillSheet(){
     : `<p>開啟頁面後這格還沒有變化</p>`;
   $("sRoute").textContent = S.mine && S.mine.key === k ? "帶我回車上" : "顯示路線";
   const hb = $("sHold");
-  hb.hidden = !(s === "myheld" || (s === "free" && !myHold()));
+  hb.hidden = !S.writeHold || !(s === "myheld" || (s === "free" && !myHold()));
   hb.textContent = s === "myheld" ? "取消保留" : "保留 10 分鐘";
 }
-function openSheet(k){ if (!k) return; S.open = k; fillSheet(); $("sheet").style.transform = ""; $("sheet").classList.add("show"); $("scrim").classList.add("show"); $("sPark").focus({preventScroll:true}); if (navigator.vibrate) navigator.vibrate(8); }
-function closeSheet(){ S.open = null; $("sheet").classList.remove("show"); $("scrim").classList.remove("show"); }
+// 面板打開時，後面的頁面不能被 Tab 或報讀器碰到；關閉後回到原本那格
+const setBehind = v => { document.querySelector("main").inert = v; document.querySelector(".dock").inert = v; };
+let sheetFrom = null;
+function openSheet(k){ if (!k) return; const f = document.activeElement; sheetFrom = f && f.closest("#list") ? "#list" : ".lot"; S.open = k; setBehind(true); fillSheet(); $("sheet").style.transform = ""; $("sheet").classList.add("show"); $("scrim").classList.add("show"); $("sPark").focus({preventScroll:true}); if (navigator.vibrate) navigator.vibrate(8); }
+function closeSheet(){ if (!S.open) return; const b = document.querySelector(`${sheetFrom} [data-k="${S.open}"]`); setBehind(false); if (b) b.focus({preventScroll:true}); S.open = null; $("sheet").classList.remove("show"); $("scrim").classList.remove("show"); }
 
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-k]");
@@ -942,7 +962,7 @@ $("pick").onclick = () => { const k = $("pick").dataset.pick; if (k) showRoute(k
 })();
 $("scrim").onclick = closeSheet;
 $("sRoute").onclick = () => { const k = S.open; closeSheet(); showRoute(k); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("coach").hidden) endCoach(); closeSheet(); } });
 $("sPark").onclick = () => {
   const k = S.open, same = S.mine && S.mine.key === k;
   S.mine = same ? null : {key:k, ts:Date.now()}; store.set("sp_mycar", S.mine);
@@ -1086,7 +1106,7 @@ function agoText(){
 // 每秒更新倒數與「幾秒前更新」
 function stamp(){
   if (!S.loaded) { $("stamp").textContent = S.failed ? "無法連線" : "讀取中…"; return; }
-  if (!S.online) { $("stamp").textContent = `離線・最後更新 ${hm(S.lastSync)}`; return; }
+  if (!S.online) { $("stamp").textContent = `離線・最後更新 ${new Date(S.lastSync).toDateString() === new Date().toDateString() ? hm(S.lastSync) : when(S.lastSync)}`; return; }
   if (devOff()) { $("stamp").textContent = S.devSeen ? `感測器離線・最後回報 ${hm(S.devSeen)}` : "感測器尚未連線"; document.querySelectorAll("[data-ago]").forEach(el => el.textContent = "感測器離線"); return; }
   const s = Math.max(1, Math.floor((Date.now() - S.lastSync) / 1000));
   $("stamp").textContent = s < 60 ? `${s} 秒前更新` : `${Math.floor(s/60)} 分鐘前更新・${hm(S.lastSync)}`;
@@ -1149,10 +1169,10 @@ async function connect(){
       initializeAppCheck(fbApp, { provider: new ReCaptchaEnterpriseProvider("6LdUZv4tAAAAAD22iprZ1eIdtkgLrvGzBBfOIijp"), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn(e); }
     const db = getDatabase(fbApp);
     let lastPark = "";
-    onValue(ref(db, "parking"), s => { S.failed = false; lastPark = JSON.stringify(s.val()); applyParking(s.val()); }, e => { S.failed = true; render(); console.error(e); });
+    onValue(ref(db, "parking"), s => { S.failed = false; lastPark = JSON.stringify(s.val()); applyLive(s.val()); }, e => { S.failed = true; showLast(); render(); console.error(e); });
     // 每 60 秒主動向 Firebase 確認一次，確認成功就把「幾秒前更新」歸零（資料沒變就不重算，免得使用率曲線多出重複點）
     const resync = () => get(ref(db, "parking"))
-      .then(s => { const j = JSON.stringify(s.val()); if (j !== lastPark) { lastPark = j; applyParking(s.val()); } S.failed = false; S.lastSync = Date.now(); stamp(); })
+      .then(s => { const j = JSON.stringify(s.val()); if (j !== lastPark) { lastPark = j; applyLive(s.val()); } S.failed = false; S.lastSync = Date.now(); stamp(); })
       .catch(() => {});
     setInterval(() => { if (S.online) resync(); }, 60000);
     // AI 共用快取：同一個車位狀態，所有訪客共用一份回答
@@ -1176,8 +1196,19 @@ async function connect(){
       else S.localFeed = true;
       render();
     }, () => { S.localFeed = true; });
-  } catch (e) { S.failed = true; render(); console.error(e); }
+    try { sessionStorage.removeItem("sp_retry"); } catch {}
+  } catch (e) { S.failed = S.dead = true; showLast(); render(); console.error(e); }
 }
+// 沒網路時打開，Firebase 程式載不進來：網路恢復後自動重新載入（連續失敗最多 5 次，免得一直重整）
+async function revive(){
+  if (!S.dead || navigator.onLine === false) return;
+  let n = 0; try { n = +sessionStorage.getItem("sp_retry") || 0; } catch { return; }
+  if (n >= 5) return;
+  try { await fetch(SDK + "firebase-app.js", {mode:"no-cors", cache:"no-store"}); } catch { return; }
+  try { sessionStorage.setItem("sp_retry", n + 1); } catch { return; }
+  location.reload();
+}
+addEventListener("online", revive); setInterval(revive, 15000);
 function demo(){
   const val = {indoor1:"1",indoor2:"0",indoor3:"0",indoor4:"1",outdoor1:"0",outdoor2:"1",outdoor3:"0",outdoor4:"0"};
   S.online = true; S.disabled = {outdoor4:true}; S.localFeed = true;
@@ -1376,12 +1407,13 @@ if (!Q.has("demo")) { let prev = null, at = 0;
   }, 3000); }
 
 Q.has("demo") ? demo() : connect();
+if (!Q.has("demo")) { if (navigator.onLine === false) showLast(); else setTimeout(showLast, 6000); }
 // 展示模式：沒人操作時，輪流示範導引到空位
 if (SHOW) { let idle = 0, i = 0;
   addEventListener("pointerdown", () => idle = 0);
   setInterval(() => { if (++idle < 3 || S.open || !S.loaded) return; const f = KEYS.filter(k => status(k) === "free"); if (f.length) showRoute(f[i++ % f.length]); }, 4000); }
 // 主畫面捷徑「找我的車」
-if (Q.has("car")) { const go = () => { if (!S.loaded) return setTimeout(go, 300); S.mine ? showRoute(S.mine.key) : toast("還沒記錄車位：點你停的格子，再按「我停在這格」"); }; go(); }
+if (Q.has("car")) { const go = () => { if (!S.mine && !S.loaded) return setTimeout(go, 300); S.mine ? showRoute(S.mine.key) : toast("還沒記錄車位：點你停的格子，再按「我停在這格」"); }; go(); }
 render();
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");

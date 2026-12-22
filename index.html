@@ -145,6 +145,7 @@ body.dark .toast-info { background: var(--sf2); }
 }
 #login-overlay.hidden { display: none; }
 .login-card {
+  position: relative;
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--r-xl); padding: 48px 44px;
   width: 100%; max-width: 400px; margin: 16px;
@@ -822,7 +823,7 @@ body.dark .sc-unstable { background: rgba(245,183,0,.15); color: var(--brand); }
   border-radius: var(--r-md); border: 2px solid;
   padding: 12px 10px 10px;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
-  cursor: pointer; position: relative; overflow: hidden;
+  cursor: pointer; position: relative; overflow: hidden; font: inherit; color: inherit; width: 100%;
   min-height: 170px; transition: transform .15s, box-shadow .15s, background .25s;
 }
 .fp-spot::after {
@@ -951,6 +952,7 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
 @media (max-width: 440px) {
   .kpi-grid { grid-template-columns: 1fr; }
   .ring-card { flex-direction: row; }
+  .panel-meta { white-space: normal; }
 }
 
 /* Tab transition */
@@ -1010,6 +1012,12 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
   #toast-wrap { bottom:calc(74px + env(safe-area-inset-bottom) + 8px); right:16px; }
 }
 .ic{display:inline-block;vertical-align:-0.15em;flex:none}
+/* 手機橫放時登入框比螢幕高：可以捲動，上面不會被切掉 */
+#login-overlay { overflow-y: auto; }
+.login-card { margin: auto; flex: none; max-width: min(400px, calc(100% - 32px)); }
+@media (max-height: 640px) { .login-card { padding-block: 24px; gap: 11px; } }
+.login-lang { position: absolute; top: 14px; right: 14px; color: var(--ink-3); }
+.fp-spot:focus-visible, .btn-xs:focus-visible, .modal button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 </style>
 <script src="/i18n.js"></script>
 <script>window.ICON={building:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></svg>',tree:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-6"/><path d="M12 3l6 8h-3l4 5H5l4-5H6z"/></svg>',chart:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20V11M11 20V5M16 20v-6"/></svg>',mic:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',send:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',speaker:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>',copy:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',download:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',logout:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H4"/></svg>',trash:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',wrench:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',car:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16v-5l2-5h10l2 5v5"/><path d="M3 16h18v3H3zM6 19v2M18 19v2"/></svg>',check:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',key:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',alert:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>'};</script>
@@ -1017,7 +1025,7 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
 <body>
 
 <!-- Modal ────────────────────────────────────────────────────────── -->
-<div class="modal-bg hidden" id="modal-bg">
+<div class="modal-bg hidden" id="modal-bg" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-msg">
   <div class="modal">
     <div class="modal-icon"  id="modal-icon"></div>
     <div class="modal-title" id="modal-title"></div>
@@ -1035,6 +1043,7 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
 <!-- Login ────────────────────────────────────────────────────────── -->
 <div id="login-overlay">
   <div class="login-card">
+    <button type="button" data-lang class="login-lang"></button>
     <div class="login-logo">P</div>
     <div class="login-title">雲端載重智慧車位偵測</div>
     <div class="login-sub" id="login-sub">請以管理員身分登入</div>
@@ -1134,6 +1143,7 @@ body.dark .fp-spot.held .fp-spot-id, body.dark .fp-spot.held .fp-spot-pill { col
       <div class="top-bar-right">
         <div class="top-live-dot" id="top-live-dot" style="display:none"></div>
         <span id="last-sync">—</span>
+        <button type="button" data-lang style="margin-left:6px"></button>
       </div>
     </header>
 
@@ -1475,22 +1485,25 @@ function showModal(title, msg, { okLabel='確認', danger=false, icon='' } = {})
     okBtn.textContent = okLabel;
     okBtn.className   = 'modal-ok' + (danger ? ' danger' : '');
     document.getElementById('modal-bg').classList.remove('hidden');
+    modalFocus(true, danger);
   });
 }
-document.getElementById('modal-ok').addEventListener('click', () => {
+// 對話框打開時，後面的畫面不能操作；關閉後回到原本的按鈕
+let _modalFrom = null;
+function modalFocus(open, danger) {
+  [...document.body.children].forEach(e => { if (e.id !== 'modal-bg' && e.id !== 'toast-wrap' && e.tagName !== 'SCRIPT') e.inert = open; });
+  if (open) { _modalFrom = document.activeElement; document.getElementById(danger ? 'modal-cancel' : 'modal-ok').focus(); }
+  else if (_modalFrom && _modalFrom.isConnected) _modalFrom.focus({ preventScroll: true });
+}
+function closeModal(v) {
+  if (!_modalResolve) return;
   document.getElementById('modal-bg').classList.add('hidden');
-  if (_modalResolve) { _modalResolve(true); _modalResolve = null; }
-});
-document.getElementById('modal-cancel').addEventListener('click', () => {
-  document.getElementById('modal-bg').classList.add('hidden');
-  if (_modalResolve) { _modalResolve(false); _modalResolve = null; }
-});
-document.getElementById('modal-bg').addEventListener('click', e => {
-  if (e.target === e.currentTarget) {
-    document.getElementById('modal-bg').classList.add('hidden');
-    if (_modalResolve) { _modalResolve(false); _modalResolve = null; }
-  }
-});
+  modalFocus(false);
+  const done = _modalResolve; _modalResolve = null; done(v);
+}
+document.getElementById('modal-ok').addEventListener('click', () => closeModal(true));
+document.getElementById('modal-cancel').addEventListener('click', () => closeModal(false));
+document.getElementById('modal-bg').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(false); });
 
 /* ── Toast ──────────────────────────────────────────────────────── */
 function toast(msg, type = 'info') {
@@ -1507,11 +1520,12 @@ function toast(msg, type = 'info') {
 }
 
 /* ── Dark mode ──────────────────────────────────────────────────── */
-let darkMode = localStorage.getItem('dark') === '1';
+let darkMode = false;
+try { darkMode = localStorage.getItem('dark') === '1'; } catch (e) {}   // 瀏覽器封鎖儲存時照樣能用
 applyDark();
 document.getElementById('btn-dark').addEventListener('click', () => {
   darkMode = !darkMode;
-  localStorage.setItem('dark', darkMode ? '1' : '0');
+  try { localStorage.setItem('dark', darkMode ? '1' : '0'); } catch (e) {}
   applyDark(); drawChart();
 });
 function applyDark() {
@@ -1520,7 +1534,7 @@ function applyDark() {
 }
 
 /* ── Sound ──────────────────────────────────────────────────────── */
-let soundOn = false;
+let soundOn = false, audioCtx = null;
 const sBtn = document.getElementById('btn-sound');
 sBtn.addEventListener('click', () => {
   soundOn = !soundOn;
@@ -1529,7 +1543,9 @@ sBtn.addEventListener('click', () => {
 function beep(freq, dur = 0.35) {
   if (!soundOn) return;
   try {
-    const ctx  = new (window.AudioContext || window.webkitAudioContext)();
+    // 共用一個音訊環境；每次都新開一個，響幾次後瀏覽器就不給聲音了
+    const ctx  = audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
     const osc  = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.connect(gain); gain.connect(ctx.destination);
@@ -2343,8 +2359,15 @@ function renderSpots() {
   buildGrid('grid-outdoor', OUTDOOR);
 }
 
+// 重畫會換掉所有按鈕，記住鍵盤停在哪一顆，畫完放回去
+function focusKeeper(g) {
+  const f = document.activeElement, c = g.contains(f) && f.closest('[data-key]');
+  if (!c) return () => {};
+  const i = [...c.querySelectorAll('button')].indexOf(f);
+  return () => { const n = g.querySelector(`[data-key="${c.dataset.key}"]`), t = n && (i < 0 ? n : n.querySelectorAll('button')[i]); if (t) t.focus({ preventScroll: true }); };
+}
 function buildGrid(id, keys) {
-  const g = document.getElementById(id);
+  const g = document.getElementById(id), refocus = focusKeeper(g);
   g.innerHTML = '';
   keys.forEach(k => {
     const card = buildCard(k);
@@ -2362,6 +2385,7 @@ function buildGrid(id, keys) {
       flashKeys.delete(k);
     }
   });
+  refocus();
 }
 
 function buildCard(key) {
@@ -2417,7 +2441,7 @@ function buildCard(key) {
     if (dis) {
       const ok = await showModal(`恢復車位 ${lbl}`, `確認恢復車位 ${lbl} 為正常狀態？`, { icon:'wrench' });
       if (!ok) return;
-      Promise.all([set(ref(db, `admin/disabled/${key}`), null), logMaint(key, false)])
+      set(ref(db, `admin/disabled/${key}`), null).then(() => logMaint(key, false))
         .then(() => toast(`車位 ${lbl} 已恢復`, 'ok'))
         .catch(err => toast('寫入失敗：' + err.message, 'err'));
     } else {
@@ -2427,7 +2451,7 @@ function buildCard(key) {
         { okLabel:'停用', danger:true, icon:'wrench' }
       );
       if (!ok) return;
-      Promise.all([set(ref(db, `admin/disabled/${key}`), true), logMaint(key, true)])
+      set(ref(db, `admin/disabled/${key}`), true).then(() => logMaint(key, true))
         .then(() => toast(`車位 ${lbl} 已設為維修中`, 'ok'))
         .catch(err => toast('寫入失敗：' + err.message, 'err'));
     }
@@ -2465,8 +2489,9 @@ const evAfter  = e => e.maint ? (e.on ? '維修中' : '恢復正常') : (e.occ ?
 const evBefore = e => e.maint ? (e.on ? '正常' : '維修中') : (e.prev ? '有車' : '空位');
 
 function logMaint(key, on) {
-  const now = Date.now();
-  return set(ref(db, `maintLog/${key}_${Math.floor(now / 1000)}`), { ts: now, key, label: label(key), on });
+  // 用伺服器時間；車位已經改好，紀錄沒寫進去只提醒，不說成整個失敗
+  return set(ref(db, `maintLog/${key}_${Math.floor((Date.now() + srvSkew) / 1000)}`), { ts: serverTimestamp(), key, label: label(key), on })
+    .catch(err => { console.warn('maintLog', err); toast('維修紀錄沒有寫入，請檢查網路', 'err'); });
 }
 
 // 進場熱度：近 7 天 × 24 小時的「有車停入」次數，顏色越深越多（只讀事件紀錄）
@@ -2476,7 +2501,7 @@ function renderHeat() {
   const days = [...Array(7).keys()].map(i => new Date(d0.getTime() - (6 - i) * DAY_MS));
   const grid = days.map(() => Array(24).fill(0));
   S.eventLog.forEach(e => { if (!e.occ) return; const t = new Date(e.ts), d = days.findIndex(x => t >= x && t - x < DAY_MS); if (d >= 0) grid[d][t.getHours()]++; });
-  const max = Math.max(1, ...grid.flat()), tot = grid.flat().reduce((a, b) => a + b, 0), wk = '日一二三四五六';
+  const max = Math.max(1, ...grid.flat()), tot = grid.flat().reduce((a, b) => a + b, 0), wk = window.SP_LANG === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : '日一二三四五六';
   el.innerHTML = days.map((d, i) => `<span>${d.getMonth() + 1}/${d.getDate()} ${wk[d.getDay()]}</span>` + grid[i].map((n, h) =>
       `<i${n ? ` style="background:rgba(42,157,143,${(0.2 + 0.8 * n / max).toFixed(2)})"` : ''} title="${d.getMonth() + 1}/${d.getDate()} ${h}～${h + 1} 點：進場 ${n} 次"></i>`).join('')).join('')
     + '<span></span>' + [0, 6, 12, 18].map(h => `<em>${h} 點</em>`).join('');
@@ -2729,13 +2754,15 @@ window.addEventListener('resize', () => drawChart(chartHoverX));
 drawChart();
 
 /* ── CSV ────────────────────────────────────────────────────────── */
+// 有逗號、引號就加引號；=、+、-、@ 開頭的文字前面補 '，免得 Excel 當成公式
+const csvCell = v => { const s = String(v).replace(/^[=+\-@]/, "'$&"); return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
 document.getElementById('btn-export').addEventListener('click', () => {
   if (denied('export')) return;
   const list = getFilteredEvents();
   if (!list.length) { toast(S.eventLog.length + S.maintLog.length ? '目前篩選沒有資料' : '目前尚無事件可匯出', 'info'); return; }
   const rows = list.map(e => {
     const t = new Date(e.ts).toLocaleString('zh-TW',{hour12:false});
-    return `${t},${e.label},${evAfter(e)},${evBefore(e)}`;
+    return [t, e.label, evAfter(e), evBefore(e)].map(csvCell).join(',');
   });
   const blob = new Blob(
     ['\uFEFF' + ['時間,車位,變化後,變化前', ...rows].join('\r\n')],
@@ -2786,8 +2813,10 @@ function buildMapSpot(key) {
   const status = !S.loaded ? '讀取中' : dis ? '維修中' : occ ? '有車' : held ? '保留中' : '空位';
   const icon   = !S.loaded ? '' : dis ? MAINT_SVG : occ ? CAR_SVG('#D64545') : EMPTY_SVG;
 
-  const el = document.createElement('div');
-  el.className = cls;
+  // 用按鈕：鍵盤也能選、報讀器唸得出來
+  const el = document.createElement('button');
+  el.type = 'button'; el.className = cls; el.dataset.key = key;
+  el.setAttribute('aria-label', `${lbl} ${status}`);
   el.innerHTML = `
     <div class="fp-spot-id">${lbl}</div>
     <div class="fp-car-area">${icon}</div>
@@ -2814,6 +2843,7 @@ function buildMapSpot(key) {
 function buildMapGrid(containerId, keys) {
   const g = document.getElementById(containerId);
   if (!g) return;
+  const refocus = focusKeeper(g);
   g.innerHTML = '';
   keys.forEach(k => {
     const spot = buildMapSpot(k);
@@ -2827,6 +2857,7 @@ function buildMapGrid(containerId, keys) {
       mapFlashKeys.delete(k);
     }
   });
+  refocus();
 }
 
 function renderMap() {
@@ -2880,12 +2911,10 @@ document.querySelectorAll('.chart-range-btn').forEach(btn => {
 document.addEventListener('keydown', e => {
   if (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT') return;
   if (e.key==='Escape') {
-    if (!document.getElementById('modal-bg').classList.contains('hidden')) {
-      document.getElementById('modal-bg').classList.add('hidden');
-      if (_modalResolve){_modalResolve(false);_modalResolve=null;}
-    }
+    closeModal(false);
     closeSidebar();
   }
+  if (_modalResolve || e.ctrlKey || e.metaKey || e.altKey) return;   // 對話框開著、或 Ctrl+1 這種瀏覽器快捷鍵不切換分頁
   if (document.getElementById('login-overlay').classList.contains('hidden')) {
     if (e.key==='1') switchTab('overview');
     else if (e.key==='2') switchTab('events');

@@ -3,3 +3,4 @@
 # 含業主信箱，不公開在 GitHub
 database.rules.json
 .test_reserve_rules.sh
+node_modules/

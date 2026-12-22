@@ -1,0 +1,6 @@
+{
+  "name": "smart-parking-web-tests",
+  "private": true,
+  "scripts": { "test": "node --test pages.test.js" },
+  "devDependencies": { "playwright": "1.63.0" }
+}
