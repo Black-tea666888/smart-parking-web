@@ -10,7 +10,7 @@
 <title>雲端載重智慧車位偵測 後台管理</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23F5B700'/><text x='50' y='73' font-size='66' font-weight='900' font-family='Inter,sans-serif' text-anchor='middle' fill='%231a1200'>P</text></svg>">
 <style>
 /* ── Design Tokens ──────────────────────────────────────────────── */
@@ -145,8 +145,8 @@ body {
   pointer-events: auto;
 }
 .toast.show { opacity: 1; transform: none; }
-.toast-ok   { background: rgba(42,157,143,.1); border: 1px solid rgba(42,157,143,.3); color: var(--free-t); }
-.toast-err  { background: rgba(214,69,69,.1);  border: 1px solid rgba(214,69,69,.3);  color: var(--taken-t); }
+.toast-ok   { background: var(--surface); border: 1px solid rgba(42,157,143,.3); color: var(--free-t); }
+.toast-err  { background: var(--surface);  border: 1px solid rgba(214,69,69,.3);  color: var(--taken-t); }
 .toast-info { background: var(--surface); border: 1px solid var(--border); color: var(--ink-2); }
 body.dark .toast-info { background: var(--sf2); }
 
@@ -425,6 +425,7 @@ body.no-clear #btn-clear-log, body.no-export #btn-export { display: none; }
   margin-left: auto;
   display: flex; align-items: center; gap: 8px;
 }
+.top-live-dot.bad { background: var(--taken) !important; animation: none !important; box-shadow: none !important; }
 .top-live-dot {
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--free); flex-shrink: 0;
@@ -643,10 +644,6 @@ body.dark .spot-card.free .sc-accent { background: #3FE0C8; }
 .spot-card.dis     .sc-pill { background: var(--sf2); color: var(--ink-3); border: 1px solid var(--border); }
 .spot-card.loading .sc-pill { background: var(--border); color: transparent; min-width: 44px; }
 
-.sc-dur {
-  font-size: 12px; color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
 .sc-for { font-size: 13px; font-weight: 500; margin-top: 8px; color: var(--ink-2); min-height: 17px; font-variant-numeric: tabular-nums; }
 .sc-for.long { color: var(--taken-t); }
 .sc-unstable {
@@ -790,7 +787,6 @@ body.dark .sc-unstable { background: rgba(245,183,0,.15); color: var(--brand); }
 .fp-spot.taken  .fp-spot-pill { background: rgba(214,69,69,.12);  color: var(--taken-t); }
 .fp-spot.dis    .fp-spot-pill { background: var(--border); color: var(--ink-3); }
 .fp-spot.loading .fp-spot-pill { background: var(--border); color: transparent; min-width: 36px; }
-.fp-spot-dur { font-size: 10px; color: var(--ink-3); }
 .fp-lane {
   display: flex; align-items: center; gap: 14px; margin: 20px 0;
 }
@@ -1581,7 +1577,7 @@ function showSession(user) {
         .filter(([k, v]) => k !== 'lastSeen' && ['number', 'string', 'boolean'].includes(typeof v)).slice(0, 5));
     }, () => { S.hw.dev = {}; });
     pruneOld();
-    toast(`登入成功，歡迎回來（${myAccess && ROLE_NAME[myAccess.role] || ''}）`, 'ok');
+    if (S.signedInNow) toast(`登入成功，歡迎回來（${myAccess && ROLE_NAME[myAccess.role] || ''}）`, 'ok');
     emailEl.title = myAccess && myAccess.role === 'owner' && user.email.toLowerCase() !== OWNER_EMAIL ? '共同業主' : (myAccess && ROLE_NAME[myAccess.role]) || '';
   } else {
     overlay.classList.remove('hidden');
@@ -1634,7 +1630,7 @@ document.getElementById('login-btn').addEventListener('click', async () => {
         loginNotice = { text: '帳號已建立，但驗證信寄送失敗：' + authErr(e.code), resend: true };
       }
       await signOut(auth);
-    } else await signInWithEmailAndPassword(auth, email, pw);
+    } else { S.signedInNow = true; await signInWithEmailAndPassword(auth, email, pw); }
   } catch(e) {
     errEl.textContent = authErr(e.code);
     btn.disabled = false; btn.textContent = label;
@@ -1974,6 +1970,7 @@ onValue(ref(db, '.info/connected'), snap => {
   if (on && !was && S.loaded) resync();
   document.getElementById('conn-dot').className    = 'sb-conn-dot ' + (on ? 'online pulse' : 'offline');
   document.getElementById('conn-text').textContent = on ? '已連線' : '離線';
+  renderDevice();
 });
 
 onValue(ref(db, 'admin/disabled'), snap => {
@@ -2037,22 +2034,15 @@ setInterval(() => { if (dbOnline) resync(); }, 60000);
 function devOff() { return S.loaded && dbOnline && (!devSeen || Date.now() + srvSkew - devSeen > DEV_TIMEOUT); }
 let devWasOff = null;
 function renderDevice() {
-  const off = devOff(), el = document.getElementById('device-banner');
+  const off = devOff(), offline = S.loaded && !dbOnline, el = document.getElementById('device-banner');
   devWasOff = off;
-  el.className   = 'banner' + (off ? ' show' : '');
-  el.textContent = !off ? '' : devSeen
+  el.className   = 'banner' + (off || offline ? ' show' : '');
+  document.getElementById('top-live-dot').classList.toggle('bad', off || offline);
+  el.textContent = offline ? '連線中斷：畫面是最後收到的資料，現在的更改會等恢復連線才送出。' : !off ? '' : devSeen
     ? `感測器離線：ESP32 已超過 10 秒沒有回報（最後回報 ${fmtTime(devSeen)}），車位狀態可能不是最新。`
     : '感測器尚未連線：還沒收到 ESP32 的回報，車位狀態可能不是最新。';
   tickSync();
 }
-function agoText() {
-  if (!dbOnline) return '離線';
-  if (devOff()) return '感測器離線';
-  const s = Math.max(1, Math.floor((Date.now() - lastSyncTs) / 1000));
-  return s < 60 ? `${s} 秒前確認` : `${Math.floor(s/60)} 分鐘前確認`;
-}
-// 每格只在資料可能不是最新時才標註，平常不重複「幾秒前」
-const agoNote = () => S.loaded && (!dbOnline || devOff()) ? agoText() : '';
 // 每格「已停／已空多久」：依事件紀錄，紀錄和目前狀態對不上就不顯示；停超過 12 小時標成久停
 const LONG_STAY = 12 * 3600000;
 function tickFor() {
@@ -2072,8 +2062,6 @@ function tickSync() {
   el.textContent = !dbOnline ? `離線・最後更新 ${fmtTime(lastSyncTs).slice(0, 5)}`
     : devOff() ? (devSeen ? `感測器離線・最後回報 ${fmtTime(devSeen).slice(0, 5)}` : '感測器尚未連線')
     : s < 60 ? `${s} 秒前更新` : `${Math.floor(s/60)} 分鐘前更新`;
-  const a = agoNote();
-  document.querySelectorAll('[data-ago]').forEach(e => { e.textContent = a; });
 }
 
 /* ── Timers ─────────────────────────────────────────────────────── */
@@ -2240,7 +2228,6 @@ function buildCard(key) {
       </div>
       <div class="sc-pill">${status}</div>
       <div class="sc-for" data-for="${key}"></div>
-      <div class="sc-dur" data-ago>${agoNote()}</div>
       ${unst ? '<div class="sc-unstable">不穩</div>' : ''}
     </div>
     ${S.loaded ? `<button type="button" class="btn-manage" aria-label="${lbl} ${status}，更改狀態"></button>` : ''}`;
@@ -2628,7 +2615,6 @@ function buildMapSpot(key) {
     <div class="fp-spot-id">${lbl}</div>
     <div class="fp-car-area">${icon}</div>
     <div class="fp-spot-pill">${status}</div>
-    ${S.loaded ? `<div class="fp-spot-dur" data-ago>${agoNote()}</div>` : '<div class="fp-spot-dur"></div>'}
     ${unst ? `<div style="font-size:9px;color:var(--amber-t);font-weight:700;margin-top:2px">不穩</div>` : ''}
   `;
 

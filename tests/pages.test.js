@@ -55,6 +55,11 @@ test("user: the free count is above the toolbar on a short phone", () => page({ 
   await text(p, "#free", "4"); await p.waitForTimeout(800);
   assert.ok(await p.evaluate(() => document.getElementById("free").getBoundingClientRect().bottom < document.querySelector(".dock").getBoundingClientRect().top));
 }));
+test("user: exhibition screen fits the QR code", async () => {
+  for (const [width, height] of [[1920, 1080], [1366, 768]]) await page({ path: "/user/?show", size: { width, height } }, async p => {
+    await text(p, "#free", "4"); await p.waitForTimeout(300); assert.ok(await p.evaluate(() => document.querySelector(".scan img").getBoundingClientRect().bottom <= innerHeight), `${width}x${height}`);
+  });
+});
 test("user: settings menu switches the view and closes with Escape", () => page({}, async p => {
   await text(p, "#free", "4"); await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.textContent("#b3dV"), "平面"); assert.equal(await p.evaluate(() => document.getElementById("lot").classList.contains("d3")), false);
   await p.keyboard.press("Escape"); assert.equal(await p.isVisible("#setMenu"), false); assert.equal(await p.evaluate(() => document.activeElement.id), "bSet");
@@ -93,6 +98,10 @@ test("admin: floor plan works from the keyboard", () => page(admin, async p => {
   await ready(p); await p.keyboard.press("3"); await p.focus('.fp-spot[data-key="indoor2"]'); await p.keyboard.press("Enter");
   await p.keyboard.press("1"); assert.equal(await p.textContent("#page-title"), "停車場平面圖");
   await p.keyboard.press("Enter"); await p.waitForFunction(() => __fb.db.parking.indoor2 === "1");
+}));
+test("admin: a lost connection is shown, then cleared", () => page(admin, async p => {
+  await ready(p); await p.evaluate(() => __fb.online(false)); await text(p, "#device-banner", "連線中斷"); assert.ok(await p.evaluate(() => document.getElementById("top-live-dot").classList.contains("bad")));
+  await p.evaluate(() => __fb.online(true)); await p.waitForFunction(() => !document.getElementById("device-banner").textContent && !document.getElementById("top-live-dot").classList.contains("bad"));
 }));
 test("admin: tapping a card can mark it taken, or put it back in service", () => page(admin, async p => {
   await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-ok"); await text(p, "#kpi-free", "3"); assert.equal(await db(p, "parking/indoor2"), "1");

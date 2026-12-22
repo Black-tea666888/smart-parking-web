@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://smart-parking-8df51.web.app/user/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <style>
   /* 版面：深色柏油「停車場俯視圖」當主角，下方是摘要、建議、清單；底部固定工具列 */
   :root{
@@ -315,14 +315,14 @@
   body:not(.show) .showonly{display:none!important}
   body.show{--bg:#070B11;--surface:#111924;--text:#EDF2F8;--muted:#94A3B5;--hair:#212D3B;--glow:#3FE0C8;--glow-s:rgba(63,224,200,.6);--seg-off:#33414F;--asphalt:#0C1116;--asphalt-2:#18212A;color-scheme:dark;overflow:hidden}
   body.show .dock,body.show .pick,body.show .hold-card,body.show .mine-card,body.show #listH,body.show #list,body.show .hint,body.show .credit,body.show .installbtn,body.show .stamp{display:none!important}
-  body.show main{padding:0;height:100vh}
+  body.show main{padding:0;height:100vh;display:flex;flex-direction:column}
   body.show .wrap{max-width:none;padding:clamp(16px,2.4vw,40px)}
   body.show .top{padding-block:0 clamp(12px,2vh,24px)}
   body.show .top h1{font-size:clamp(22px,2.4vw,38px)}
   body.show .mark{width:clamp(34px,3vw,52px);height:clamp(34px,3vw,52px);line-height:clamp(34px,3vw,52px);font-size:clamp(22px,2vw,34px);border-radius:12px}
   body.show .ev{font-size:clamp(13px,1.1vw,18px);color:var(--paint);font-weight:700;margin-left:6px}
   body.show .live{font-size:clamp(14px,1.1vw,18px)}
-  body.show .cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,2.4vw,40px);align-items:stretch}
+  body.show .cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,2.4vw,40px);align-items:stretch;flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
   body.show .colA{position:static}
   body.show .lot{border-radius:28px;padding:clamp(16px,2vw,28px)}
   body.show .bay{height:clamp(140px,26.5vh,330px)}
@@ -338,10 +338,11 @@
   body.show .gate{font-size:clamp(13px,1.1vw,18px);padding:4px 10px}
   body.show .colB{display:flex;flex-direction:column;gap:clamp(12px,1.6vh,22px);min-height:0}
   body.show .sum{background:var(--surface);border-radius:24px;padding:clamp(18px,2vw,30px)}
-  body.show .sum .big{font-size:clamp(110px,15vh,200px);color:var(--free)}
+  body.show .sum .big{font-size:clamp(110px,15vh,200px);color:var(--glow)}
   body.show .sum .lbl b{font-size:clamp(20px,1.8vw,30px)} body.show .sum .lbl span{font-size:clamp(13px,1vw,17px)}
   body.show .sum .use .num{font-size:clamp(26px,2.4vw,40px)}
-  body.show #feedBox{display:block!important;flex:1;min-height:0;overflow:hidden}
+  body.show .colB > *{flex:none}
+  body.show #feedBox{display:block!important;flex:1;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent);mask-image:linear-gradient(#000 calc(100% - 44px),transparent)}
   body.show #feedBox h2{margin-top:0;font-size:clamp(16px,1.3vw,22px)}
   body.show .feed .li{font-size:clamp(15px,1.2vw,20px);padding:clamp(10px,1.4vh,16px) 18px}
   body.show .feed time{font-size:clamp(17px,1.3vw,22px);width:60px}
@@ -358,7 +359,8 @@
   .clock{font:600 clamp(18px,1.6vw,28px)/1 var(--f-num);color:var(--muted);margin-left:14px;font-variant-numeric:tabular-nums}
   .team{font-size:clamp(12px,.95vw,16px);color:var(--muted);text-align:right}
   .fsbtn{font-size:13px;color:var(--muted);border:1px solid var(--hair);border-radius:20px;padding:4px 12px;margin-left:12px}
-  @media (max-width:900px){ body.show{overflow:auto} body.show main{height:auto} body.show .cols{grid-template-columns:1fr} body.show .bay{height:150px} }
+  @media (min-width:901px) and (max-height:860px){ body.show #feedBox{visibility:hidden} }
+  @media (max-width:900px){ body.show{overflow:auto} body.show main{height:auto} body.show .cols{grid-template-columns:1fr;grid-template-rows:none} body.show .bay{height:150px} }
   /* 3D 立體視角：整個停車場往後傾，車子、柱子、雨棚、路燈立起來 */
   .stage{perspective:1100px;perspective-origin:50% -20%}
   .roof3,.pole{display:none}
@@ -486,7 +488,6 @@
   .more > summary::after{content:"";width:8px;height:8px;margin-right:6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
   .more[open] > summary::after{transform:rotate(225deg) translate(-2px,-2px)}
   .more h2{margin-top:10px}
-  body.show .more{display:contents} body.show .more > summary{display:none}
   :root,body,.list,.sum,.lot{transition:background-color .4s,color .4s}
 
   /* ── 質感：停車場的燈光是主角，其他元件保持安靜 ── */
@@ -524,6 +525,13 @@
   .dock button.on{background:var(--hair)}
   /* 螢幕矮的手機：停車場縮小一點，空位數字才不會被工具列擋住 */
   @media (max-width:759px) and (max-height:700px){ body:not(.show) .bay{height:92px;padding:6px 0 4px} body:not(.show) .bay .car{width:30px;height:52px} body:not(.show) .bay .pmark,body:not(.show) .bay .lock{height:50px;line-height:50px} body:not(.show) .yard{display:none} body:not(.show) .aisle{height:32px;margin:4px 0} }
+  /* 手機橫放：停車場縮到一個畫面內，工具列變成細長一條 */
+  @media (min-width:600px) and (max-height:500px){
+    body:not(.show) .cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);display:grid;gap:22px}
+    body:not(.show) .top{padding-block:8px 4px} body:not(.show) .lot{padding:8px 12px 6px;border-radius:20px} body:not(.show) .bay{height:78px;padding:5px 0 3px} body:not(.show) .bay .car{width:24px;height:42px}
+    body:not(.show) .bay .pmark,body:not(.show) .bay .lock{height:36px;line-height:36px;font-size:24px} body:not(.show) .yard,body:not(.show) .legend{display:none} body:not(.show) .aisle{height:22px;margin:3px 0} body:not(.show) .ground{font-size:18px}
+    .dock{width:340px;padding:4px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px)} .dock button{min-height:38px;flex-direction:row;gap:6px;font-size:12px} .dock svg{width:18px;height:18px} body:not(.show) main{padding-bottom:64px}
+  }
   /* 按下去要有回應 */
   .pick,.btn,.navrow a,.iconbtn,.dock button,.aiChips button,.setmenu button{transition:transform .16s cubic-bezier(.2,.8,.2,1),background .2s,filter .2s}
   .pick:active,.btn:active,.navrow a:active,.iconbtn:active,.dock button:active,.aiChips button:active{transform:scale(.965)}
@@ -875,7 +883,7 @@ function render(){
   if (!held) $("holdCd").dataset.until = "";
   if (held) { $("holdId").textContent = label(held); $("holdCd").dataset.until = heldBy(held).until; $("holdCd").textContent = mmss(heldBy(held).until - srvNow()); }
   $("mine").hidden = !S.mine;
-  if (S.mine) { $("mineId").textContent = label(mineKey); $("mineWhen").textContent = `${hm(S.mine.ts)} 停入・已停 ${since(S.mine.ts)}`; }
+  if (S.mine) { $("mineId").textContent = label(mineKey); $("mineWhen").textContent = `${hm(S.mine.ts)} 停入${Date.now() - S.mine.ts < 60000 ? "" : `・已停 ${since(S.mine.ts)}`}`; }
 
   $("bAlert").classList.toggle("on", S.alert);
   $("bAlert").setAttribute("aria-pressed", S.alert);
@@ -886,12 +894,11 @@ function render(){
   $("list").innerHTML = KEYS.map(k => { const s = status(k);
     return `<button class="li ${s}" data-k="${k}"><span class="d"></span><span class="id">${label(k)}</span>
       <span class="s">${word[s]}${(s === "held" || s === "myheld") ? ` <span class="cd" data-until="${heldBy(k).until}">${mmss(heldBy(k).until - srvNow())}</span>` : ""}${mineKey === k ? '<span class="me">我的車</span>' : ""}</span>
-      <span class="w">${isIn(k) ? "室內" : "室外"}${S.loaded && s !== "off" ? `<span data-ago>${agoNote()}</span>` : ""}</span></button>`; }).join("");
+      <span class="w">${isIn(k) ? "室內" : "室外"}</span></button>`; }).join("");
 
   if (fbox && !fk.isConnected) { const n = fbox.querySelector(`[data-k="${fk.dataset.k}"]`); if (n) n.focus({preventScroll:true}); }
 
   renderPeak();
-  if (SHOW) $("more").open = true;
   $("feedBox").hidden = !S.events.length && !SHOW;
   $("feed").innerHTML = S.events.map(e => { const o = parseOcc(e.occ);
     return `<div class="li ${o ? "taken" : "free"}"><time>${hm(e.ts)}</time><span class="d"></span>
@@ -1055,6 +1062,8 @@ $("b3d").onclick = () => set3d(!$("lot").classList.contains("d3"));
 $("endGuide").onclick = endRoute;
 $("askYes").onclick = () => { S.mine = null; store.set("sp_mycar", null); $("ask").hidden = true; toast("已清除停車記錄，一路順風"); render(); };
 $("askNo").onclick = () => { $("ask").hidden = true; };
+// 展覽畫面不收合：移出 <details>，最近動態才能跟著剩下的高度縮
+if (SHOW) $("more").replaceWith(...$("more").querySelectorAll(":scope > div"));
 // 手機輕震一下，讓重要按鈕有手感（不支援的裝置會略過）
 document.addEventListener("click", e => { if (navigator.vibrate && e.target.closest(".bay,.pick,.btn,.dock button")) navigator.vibrate(8); });
 // 設定選單：點外面或按 Esc 關閉
@@ -1166,23 +1175,13 @@ if (SHOW) {
 let deferredInstall = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; $("installBtn").hidden = false; });
 $("installBtn").onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); try { await deferredInstall.userChoice } catch {} deferredInstall = null; $("installBtn").hidden = true; };
-// 每格的「幾秒前確認」：跟著上方 S.lastSync，每 60 秒向 Firebase 確認後歸回 1 秒
-function agoText(){
-  if (!S.online) return "離線";
-  if (devOff()) return "感測器離線";
-  const s = Math.max(1, Math.floor((Date.now() - S.lastSync) / 1000));
-  return s < 60 ? `${s} 秒前確認` : `${Math.floor(s/60)} 分鐘前確認`;
-}
-// 每格只在資料可能不是最新時才標註，平常不重複「幾秒前」
-const agoNote = () => !S.online || devOff() ? `・${agoText()}` : "";
 // 每秒更新倒數與「幾秒前更新」
 function stamp(){
   if (!S.loaded) { $("stamp").textContent = S.failed ? "無法連線" : "讀取中…"; return; }
   if (!S.online) { $("stamp").textContent = `離線・最後更新 ${new Date(S.lastSync).toDateString() === new Date().toDateString() ? hm(S.lastSync) : when(S.lastSync)}`; return; }
-  if (devOff()) { $("stamp").textContent = S.devSeen ? `感測器離線・最後回報 ${hm(S.devSeen)}` : "感測器尚未連線"; document.querySelectorAll("[data-ago]").forEach(el => el.textContent = agoNote()); return; }
+  if (devOff()) { $("stamp").textContent = S.devSeen ? `感測器離線・最後回報 ${hm(S.devSeen)}` : "感測器尚未連線"; return; }
   const s = Math.max(1, Math.floor((Date.now() - S.lastSync) / 1000));
   $("stamp").textContent = s < 60 ? `${s} 秒前更新` : `${Math.floor(s/60)} 分鐘前更新・${hm(S.lastSync)}`;
-  const a = agoNote(); document.querySelectorAll("[data-ago]").forEach(el => el.textContent = a);
 }
 let hadHold = null;   // 上一秒你保留的車位
 setInterval(() => {
