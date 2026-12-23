@@ -79,6 +79,12 @@ test("no spot data is not shown as free spots", async () => {
   await page({ seed: empty() }, async p => { await text(p, "#pickTitle", "還沒有車位資料"); assert.doesNotMatch(await p.textContent("#free"), /[1-9]/); await put(p, "parking", seed().parking); await text(p, "#free", "4"); });
   await page({ ...admin, seed: empty() }, async p => { await text(p, "#device-banner", "還沒有車位資料"); assert.doesNotMatch(await p.textContent("#kpi-free"), /[1-9]/); await put(p, "parking", seed().parking); await ready(p); });
 });
+test("user: guidance moves on when its spot can no longer be used", () => page({}, async p => {
+  await text(p, "#free", "4"); await p.click("#pick"); await text(p, "#endGuideT", "I2"); await put(p, "admin/disabled/indoor2", true); await text(p, "#endGuideT", "I3"); await text(p, "#toast", "改帶你去 I3");
+  await put(p, "reserve/indoor3", { until: Date.now() + 3e5, by: "x" }); await text(p, "#endGuideT", "O1");
+  for (const k of ["outdoor1", "outdoor3"]) await put(p, `admin/disabled/${k}`, true); await p.waitForSelector("#endGuide", { state: "hidden" });
+  await p.click('#list [data-k="indoor2"]'); assert.equal(await p.isVisible("#sRoute"), false);
+}));
 test("user: settings menu switches the view and closes with Escape", () => page({}, async p => {
   await text(p, "#free", "4"); await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.textContent("#b3dV"), "平面"); assert.equal(await p.evaluate(() => document.getElementById("lot").classList.contains("d3")), false);
   await p.keyboard.press("Escape"); assert.equal(await p.isVisible("#setMenu"), false); assert.equal(await p.evaluate(() => document.activeElement.id), "bSet");
