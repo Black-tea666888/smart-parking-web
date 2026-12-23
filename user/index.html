@@ -791,6 +791,9 @@ function showLast(){
 }
 // 收到真正的即時資料：舊資料和新資料的差別不當成「剛剛有車進出」
 function applyLive(val){
+  // 資料庫是空的（感測器還沒回報過）：不能當成全部空位
+  S.noData = !val || !KEYS.some(k => val[k] !== undefined && val[k] !== null);
+  if (S.noData) { S.loaded = S.stale = false; render(); stamp(); return; }
   if (S.stale) { S.stale = false; S.loaded = false; S.hist = []; }
   applyParking(val);
   store.set("sp_last", {v:val, d:S.disabled, t:Date.now()});
@@ -870,16 +873,16 @@ function render(){
   stamp();
 
   const held = myHold();
-  const pick = held || KEYS.find(k => status(k) === "free" && k !== mineKey) || KEYS.find(k => status(k) === "free");
+  const pick = !S.loaded ? null : held || KEYS.find(k => status(k) === "free" && k !== mineKey) || KEYS.find(k => status(k) === "free");
   const pe = $("pick");
   pe.className = "pick " + (!S.loaded ? "wait" : pick ? "" : "full");
   pe.dataset.pick = pick || "";
   document.querySelectorAll(".bay").forEach(b => { b.classList.toggle("best", b.dataset.k === pick && !S.route); if (!S.route) b.classList.remove("target"); });   // 建議的那格燈光會呼吸
   $("pickId").textContent = !S.loaded ? "–" : pick ? label(pick) : "滿";
-  $("pickTitle").textContent = !S.loaded ? (S.failed ? "無法連線" : "讀取中") : held ? "你保留的車位，點我看路線" : pick ? "建議停這格，點我看路線" : "目前沒有空位";
-  $("pickSub").textContent = !S.loaded ? (S.failed ? "請檢查網路後重新整理" : "") : pick ? (isIn(pick) ? "室內，有雨棚" : "室外，露天")
-    : (() => { const n = nextFree(), tip = S.alert ? "空出來會提醒你" : "點我開啟空位提醒";
-        if (n) return n > Date.now() ? `預計 ${hm(n)} 前後有空位・${tip}` : `隨時可能有車離開・${tip}`;
+  $("pickTitle").textContent = !S.loaded ? (S.failed ? "無法連線" : S.noData ? "還沒有車位資料" : "讀取中") : held ? "你保留的車位，點我看路線" : pick ? "建議停這格，點我看路線" : "目前沒有空位";
+  $("pickSub").textContent = !S.loaded ? (S.failed ? "請檢查網路後重新整理" : S.noData ? "感測器回報後會自動顯示" : "") : pick ? (isIn(pick) ? "室內，有雨棚" : "室外，露天")
+    : (() => { const n = nextFree(), tip = S.alert ? "空出來會提醒你" : "點我開提醒";
+        if (n) return n > Date.now() ? `約 ${hm(n)} 會空出・${tip}` : `隨時會空出・${tip}`;
         if (S.avgStay) return `平均每台停 ${mins(S.avgStay)} 分鐘・${tip}`;
         return S.alert ? "有車位空出來會提醒你" : "開啟空位提醒，空出來就通知你"; })();
 
@@ -1185,7 +1188,7 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInsta
 $("installBtn").onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); try { await deferredInstall.userChoice } catch {} deferredInstall = null; $("installBtn").hidden = true; };
 // 每秒更新倒數與「幾秒前更新」
 function stamp(){
-  if (!S.loaded) { $("stamp").textContent = S.failed ? "無法連線" : "讀取中…"; return; }
+  if (!S.loaded) { $("stamp").textContent = S.failed ? "無法連線" : S.noData ? "還沒有車位資料" : "讀取中…"; return; }
   if (!S.online) { $("stamp").textContent = `離線・最後更新 ${new Date(S.lastSync).toDateString() === new Date().toDateString() ? hm(S.lastSync) : when(S.lastSync)}`; return; }
   if (devOff()) { $("stamp").textContent = S.devSeen ? `感測器離線・最後回報 ${hm(S.devSeen)}` : "感測器尚未連線"; return; }
   const s = Math.max(1, Math.floor((Date.now() - S.lastSync) / 1000));
