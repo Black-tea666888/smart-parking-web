@@ -619,13 +619,13 @@ $('form').addEventListener('submit', async e => {
   const role  = roleVal();
   const msg   = $('form-msg');
   msg.textContent = '';
-  if (!/^[^\s@#$,\[\]\/]+@[^\s@#$,\[\]\/]+\.[^\s@#$,\[\]\/]+$/.test(email)) { msg.textContent = '信箱格式不正確'; return; }
+  if (!/^[^\s@#$,\[\]\/]+@[^\s@#$,\[\]\/]+\.[^\s@#$,\[\]\/]+$/.test(email)) { msg.textContent = email ? '信箱格式不正確' : '請輸入信箱'; $('f-email').focus(); return; }
   const expVal = $('f-exp').value;
   const expires = expVal ? dayEnd(expVal) : null;
   if (expires !== null && expires <= Date.now()) { msg.textContent = '到期日不能早於今天'; return; }
-  if (email === OWNER_EMAIL) { msg.textContent = '這是業主本人的信箱，已經有全部權限'; return; }
+  if (email === OWNER_EMAIL) { msg.textContent = '這是業主本人的信箱，已經有全部權限'; $('f-email').focus(); return; }
   const key = ekey(email);
-  if (!editKey && entries[key]) { msg.textContent = '這個信箱已經授權過了，請在下方按「編輯」'; return; }
+  if (!editKey && entries[key]) { msg.textContent = '這個信箱已經授權過了，請在下方按「編輯」'; $('f-email').focus(); return; }
   const perms = {};
   if (role === 'custom') permBoxes().forEach(b => { if (b.checked) perms[b.value] = true; });
   if (role === 'owner' && !(await showModal('設為共同業主',

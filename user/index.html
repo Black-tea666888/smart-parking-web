@@ -1415,6 +1415,19 @@ function aiLocal(){
   const k = free.sort((a, b) => (isIn(b) - isIn(a)) || idle(b) - idle(a))[0];
   return `推薦 ${k}：${isIn(k) ? "室內有雨棚" : "室外露天"}${idle(k) ? `，已空 ${aiDur(idle(k))}` : ""}；目前空位 ${free.length} 格。`;
 }
+// AI 連不上時，能用即時資料直接回答的問題就直接答；答不了回傳 null
+function aiLocalQ(q){
+  const keys = [...new Set(aiToKey(q).match(/(?:indoor|outdoor)[1-4]/g) || [])], free = KEYS.filter(k => status(k) === "free");
+  const list = (ks, none) => ks.length ? `${ks.join("、")} 可以停，共 ${ks.length} 格。` : none;
+  if (keys.length) return keys.map(k => { const e = S.lastEv && S.lastEv[k], s = status(k), known = e && parseOcc(e.occ) === S.spots[k].occ && (s === "free" || s === "taken");
+    return `${k} 目前${word[s]}${known ? `，已${s === "taken" ? "停" : "空"} ${since(e.ts)}` : ""}，${isIn(k) ? "室內有雨棚" : "室外露天"}`; }).join("；") + "。";
+  if (/雨棚|室內|淋雨|indoor|cover/i.test(q)) return list(free.filter(isIn), "有雨棚的室內車位目前都不能停。");
+  if (/室外|露天|戶外|outdoor/i.test(q)) return list(free.filter(k => !isIn(k)), "室外車位目前都不能停。");
+  if (/多久|什麼時候|何時|when/i.test(q)) { if (free.length) return `現在就有 ${free.length} 格空位。`; const n = nextFree(); return n && n > Date.now() ? `預計約 ${hm(n)} 會有空位。` : "目前全滿，還估不出時間，可以先開啟空位提醒。"; }
+  if (/幾點|尖峰|最多車|busy|peak/i.test(q) && S.evAll && S.evAll.length) return `最近紀錄中，最多車進場的時段是 ${aiBusyHour(S.evAll.filter(e => parseOcc(e.occ)).map(e => e.ts))}。`;
+  if (/幾格|幾個|空位|有位|free|how many/i.test(q)) return list(free, "目前沒有空位。");
+  return null;
+}
 // 自己問問題時才附上的統計（不放進共用快取，App 的快取格式不受影響）
 const aiStats = () => S.evAll && S.evAll.length ? `；最近紀錄中最多車進場的時段：${aiBusyHour(S.evAll.filter(e => parseOcc(e.occ)).map(e => e.ts))}` : "";
 const aiCache = {data: "", n: -1, texts: [], qa: {}};   // 車位狀態沒變就沿用，省額度
@@ -1472,7 +1485,7 @@ async function runAi(mode = {}){
   const r = await askAi(t => t ? aiShow(a, t, {q, hist, notice, streaming: true}) : aiThinking(a, q, {hist, notice}), mode);
   if (q && r !== AI_FAIL) { aiHist.push({q, a: r.text}); if (aiHist.length > 3) aiHist.shift(); }
   // AI 失敗（額度用完、網路慢）就改用本機規則推薦，畫面不會只剩「暫時無法回答」
-  const local = r === AI_FAIL && S.loaded, text = local ? (q ? "AI 暫時無法回答，先給你目前的建議：" : "") + aiLocal() : r.text;
+  const local = r === AI_FAIL && S.loaded, own = local && q ? aiLocalQ(q) : null, text = !local ? r.text : own || (q ? "AI 暫時無法回答，先給你目前的建議：" : "") + aiLocal();
   aiShow(a, text, {q, hist, notice, onSpot: k => showRoute(k), typing: r.cached}); a.classList.toggle("local", local);
   btns.forEach(b => b.disabled = false); aiBusy = false;
 }
