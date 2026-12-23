@@ -1565,6 +1565,7 @@ function showSession(user) {
   currentUser = user;
   const overlay    = document.getElementById('login-overlay');
   behindLogin(!user);
+  if (!user && !document.getElementById('modal-bg').classList.contains('hidden')) closeModal(false);
   const emailEl    = document.getElementById('user-email');
   const avatarEl   = document.getElementById('sb-user-avatar');
   const logoutEl   = document.getElementById('btn-logout');
@@ -2202,6 +2203,7 @@ function renderSpots() {
   document.getElementById('outdoor-count').textContent = `${S.loaded?oF:'–'} / ${usableOf(OUTDOOR).length} 空`;
   buildGrid('grid-indoor',  INDOOR);
   buildGrid('grid-outdoor', OUTDOOR);
+  checkManaging();
   tickFor();
 }
 
@@ -2263,6 +2265,12 @@ function buildCard(key) {
   return card;
 }
 
+// 對話框開著時車位剛好變了：關掉，免得照舊資訊操作
+const spotSig = k => [S.occupied[k], !!S.disabled[k], !!heldUntil(k)].join();
+function checkManaging() {
+  const m = S.managing; if (!m || spotSig(m.key) === m.sig) return;
+  S.managing = null; closeModal(false); toast(`車位 ${label(m.key)} 的狀態剛剛變了，請再點一次`, 'info');
+}
 // 點車位（總覽卡片與平面圖共用）：選一個動作就執行，不再多問一次
 async function manageSpot(key) {
   if (!S.loaded) return;
@@ -2276,7 +2284,9 @@ async function manageSpot(key) {
     : ['設為維修中', () => set(ref(db, `admin/disabled/${key}`), true).then(() => logMaint(key, true)).then(() => toast(`車位 ${lbl} 已設為維修中`, 'ok')).catch(fail)]);
   if (!acts.length) { denied(dis ? 'maint' : 'parking'); return; }
   const now = dis ? '維修中' : occ ? '有車' : held ? `保留到 ${fmtTime(held).slice(0, 5)}` : '空位';
+  S.managing = { key, sig: spotSig(key) };
   const pick = await showModal(`車位 ${lbl}`, `目前：${now}`, { okLabel: acts[0][0], altLabel: acts[1] && acts[1][0] });
+  S.managing = null;
   if (!pick || denied(dis || (pick === 'alt') || !can('parking') ? 'maint' : 'parking')) return;
   acts[pick === 'alt' ? 1 : 0][1]();
 }

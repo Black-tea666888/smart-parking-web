@@ -125,6 +125,11 @@ test("admin: weight shows once a sensor reports it, and flags a mismatch", () =>
   await text(p, '.spot-card[data-key="indoor2"] .sc-w', "不符"); assert.equal(await w("outdoor4").isVisible(), false);
   await put(p, "parking/indoor2", "1"); await p.waitForFunction(() => !document.querySelector('.spot-card[data-key="indoor2"] .sc-w').textContent.includes("不符"));
 }));
+test("admin: the dialog closes when its spot changes, or when access is removed", async () => {
+  const hidden = p => p.waitForFunction(() => document.getElementById("modal-bg").classList.contains("hidden"));
+  await page(admin, async p => { await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await put(p, "parking/indoor3", "1"); await p.waitForTimeout(200); assert.ok(await p.isVisible("#modal-bg")); await put(p, "parking/indoor2", "1"); await hidden(p); await text(p, "#toast-wrap", "剛剛變了"); assert.equal(await db(p, "parking/indoor2"), "1"); });
+  await page({ path: "/", init: { __signedIn: "staff@example.com" } }, async p => { await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await put(p, "access/staff@example,com", null); await p.waitForSelector("#login-overlay", { state: "visible" }); await hidden(p); });
+});
 test("admin: a lost connection is shown, then cleared", () => page(admin, async p => {
   await ready(p); await p.evaluate(() => __fb.online(false)); await text(p, "#device-banner", "連線中斷"); assert.ok(await p.evaluate(() => document.getElementById("top-live-dot").classList.contains("bad")));
   await p.evaluate(() => __fb.online(true)); await p.waitForFunction(() => !document.getElementById("device-banner").textContent && !document.getElementById("top-live-dot").classList.contains("bad"));
