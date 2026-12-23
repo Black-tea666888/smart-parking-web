@@ -85,6 +85,13 @@ test("user: guidance moves on when its spot can no longer be used", () => page({
   for (const k of ["outdoor1", "outdoor3"]) await put(p, `admin/disabled/${k}`, true); await p.waitForSelector("#endGuide", { state: "hidden" });
   await p.click('#list [data-k="indoor2"]'); assert.equal(await p.isVisible("#sRoute"), false);
 }));
+test("user: simple questions are answered from live data when the AI is unavailable", () => page({}, async p => {
+  await text(p, "#free", "4");
+  for (const [q, want] of [["I1 現在空嗎", /I1.*使用中，已停 \d+ 小時/], ["哪格有雨棚？", /I2.*I3.*共 2 格/], ["還有幾格", /共 4 格/], ["O4 可以停嗎", /O4.*維修中/]]) {
+    await p.fill("#aiQ", q); await p.click("#aiAskBtn"); await p.waitForFunction(() => !document.getElementById("aiAskBtn").disabled && document.querySelector("#aiAns .aiBody"), null, { timeout: 20000 });
+    await p.waitForTimeout(1500); assert.match(await p.textContent("#aiAns .aiBody"), want);
+  }
+}));
 test("user: settings menu switches the view and closes with Escape", () => page({}, async p => {
   await text(p, "#free", "4"); await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.textContent("#b3dV"), "平面"); assert.equal(await p.evaluate(() => document.getElementById("lot").classList.contains("d3")), false);
   await p.keyboard.press("Escape"); assert.equal(await p.isVisible("#setMenu"), false); assert.equal(await p.evaluate(() => document.activeElement.id), "bSet");
