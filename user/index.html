@@ -271,16 +271,6 @@
   .acts.one{margin-top:10px}
   .btn.hold{background:none;border:1.5px dashed var(--paint);color:var(--text)}
   /* 首次使用說明 */
-  .intro{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,14,18,.55);padding:16px}
-  .intro .card{width:100%;max-width:480px;background:var(--surface);border-radius:24px;padding:24px 22px calc(env(safe-area-inset-bottom,0px) + 18px)}
-  .intro h3{margin:0 0 4px;font-size:22px}
-  .intro .lead{margin:0 0 16px;color:var(--muted);font-size:14px}
-  .intro .r{display:flex;gap:14px;align-items:flex-start;padding:10px 0}
-  .intro .ic{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--asphalt);color:var(--paint)}
-  .intro .ic svg{width:22px;height:22px}
-  .intro .r b{display:block;font-size:15px}
-  .intro .r span{font-size:13px;color:var(--muted)}
-  .intro .btn{width:100%;margin-top:14px}
   .installbtn{font-size:12px;font-weight:700;background:var(--paint);color:#1F2933;border-radius:20px;padding:4px 10px;margin-left:8px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   /* iPad、Mac 等大螢幕：左邊停車場、右邊資訊，工具列浮在底部中央 */
@@ -310,14 +300,12 @@
       transform:translate(-50%,-46%) scale(.98);opacity:0;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .25s}
     .sheet.show{transform:translate(-50%,-50%);opacity:1}
     .grab{display:none}
-    .intro{align-items:center}
-  }
+    }
   @media (min-width:1100px){ .cols{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:36px} .bay{height:190px} }
   /* 展示模式（?show）：專題展攤位用的大螢幕畫面 */
-  .credit{font-size:12px;color:var(--muted);text-align:center;margin:14px 0 0;opacity:.8}
   body:not(.show) .showonly{display:none!important}
   body.show{--bg:#070B11;--surface:#111924;--text:#EDF2F8;--muted:#94A3B5;--hair:#212D3B;--glow:#3FE0C8;--glow-s:rgba(63,224,200,.6);--seg-off:#33414F;--asphalt:#0C1116;--asphalt-2:#18212A;color-scheme:dark;overflow:hidden}
-  body.show .dock,body.show .pick,body.show .hold-card,body.show .mine-card,body.show #listH,body.show #list,body.show .hint,body.show .credit,body.show .installbtn,body.show .stamp{display:none!important}
+  body.show .dock,body.show .pick,body.show .hold-card,body.show .mine-card,body.show #listH,body.show #list,body.show .hint,body.show .installbtn,body.show .stamp{display:none!important}
   body.show main{padding:0;height:100vh;display:flex;flex-direction:column}
   body.show .wrap{max-width:none;padding:clamp(16px,2.4vw,40px)}
   body.show .top{padding-block:0 clamp(12px,2vh,24px)}
@@ -360,7 +348,6 @@
   .kpis b{display:block;font-size:clamp(34px,3.4vw,56px);line-height:1;font-weight:600}
   .kpis span{font-size:clamp(12px,.95vw,16px);color:var(--muted)}
   .clock{font:600 clamp(18px,1.6vw,28px)/1 var(--f-num);color:var(--muted);margin-left:14px;font-variant-numeric:tabular-nums}
-  .team{font-size:clamp(12px,.95vw,16px);color:var(--muted);text-align:right}
   .fsbtn{font-size:13px;color:var(--muted);border:1px solid var(--hair);border-radius:20px;padding:4px 12px;margin-left:12px}
   @media (min-width:901px) and (max-height:860px){ body.show #feedBox{visibility:hidden} }
   @media (max-width:900px){ body.show{overflow:auto} body.show main{height:auto} body.show .cols{grid-template-columns:1fr;grid-template-rows:none} body.show .bay{height:150px} }
@@ -387,7 +374,6 @@
   .lot.d3 .tree{transform:translateZ(22px);box-shadow:none;filter:drop-shadow(4px 12px 4px rgba(0,0,0,.45))}
   .lot.d3 .lamp{position:relative;transform:translateZ(34px);transform-style:preserve-3d}
   .lot.d3 .lamp::before{content:"";position:absolute;left:3px;top:4px;width:2px;height:34px;background:#AEB8C2;transform-origin:top;transform:rotateX(-90deg)}
-  .viewbtn{font:600 12px/1 var(--f-text);color:var(--muted);border:1px solid var(--hair);border-radius:20px;padding:5px 10px;margin-left:8px}
   @keyframes sway{0%,100%{transform:scale(var(--sc)) rotateX(var(--rx)) rotateZ(calc(var(--rz) - 3deg))}50%{transform:scale(var(--sc)) rotateX(calc(var(--rx) + 4deg)) rotateZ(calc(var(--rz) + 3deg))}}
   body.show .lot.d3{animation:sway 16s ease-in-out infinite;margin-top:-10px}
   body.show .lot.d3.touched{animation:none}
@@ -1177,8 +1163,7 @@ if (SHOW) {
   { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = "#070B11"; }
   const tick = () => { $("clock").textContent = new Date().toLocaleTimeString("zh-TW", {hour:"2-digit", minute:"2-digit", hour12:false}); };
   tick(); setInterval(tick, 10000);
-  let lock = null;
-  const wake = async () => { try { if ("wakeLock" in navigator && !document.hidden) lock = await navigator.wakeLock.request("screen"); } catch {} };
+  const wake = async () => { try { if ("wakeLock" in navigator && !document.hidden) await navigator.wakeLock.request("screen"); } catch {} };
   wake(); document.addEventListener("visibilitychange", wake);
   const de = document.documentElement;
   if (de.requestFullscreen) { $("fsBtn").hidden = false; $("fsBtn").onclick = () => document.fullscreenElement ? document.exitFullscreen() : de.requestFullscreen().catch(() => {}); }
@@ -1244,7 +1229,7 @@ if (!standalone) {
 async function connect(){
   try {
     // 三個檔同時下載；一個一個等，慢網路會多等好幾趟
-    const [{ initializeApp }, { getDatabase, ref, onValue, query, orderByChild, limitToLast, set, remove, get }, appCheck] = await Promise.all(
+    const [{ initializeApp }, { getDatabase, ref, onValue, query, orderByChild, limitToLast, set, get }, appCheck] = await Promise.all(
       [import(SDK + "firebase-app.js"), import(SDK + "firebase-database.js"), import(SDK + "firebase-app-check.js").catch(e => { console.warn(e); return null; })]);
     const fbApp = initializeApp(firebaseConfig); S.fbApp = fbApp;
     // App Check（reCAPTCHA Enterprise）：2026/11/2 起 Firebase AI Logic 強制要求；載入失敗不影響車位資料
@@ -1350,7 +1335,6 @@ function aiThinking(a, q, {hist, notice} = {}){
 }
 // AI 的資料用 indoor2 這種代號，畫面和人說的是 I2：問題先換成代號，回答再換回來
 const aiToKey = t => t.replace(/(?<![A-Za-z0-9])([IO])([1-4])(?![0-9A-Za-z])/gi, (_, z, n) => (z.toUpperCase() === "I" ? "indoor" : "outdoor") + n);
-const aiToLabel = t => t.replace(/(?:indoor|outdoor)[1-4]/g, label);
 const aiSay = t => window.SP_LANG === "en" ? t.replace(/indoor([1-4])/g, "indoor $1").replace(/outdoor([1-4])/g, "outdoor $1") : t.replace(/indoor([1-4])/g, "室內$1號").replace(/outdoor([1-4])/g, "室外$1號");
 function aiShow(a, text, {q, onSpot, typing, streaming, hist, notice} = {}){
   a.classList.remove("think"); a.classList.toggle("notice", !!notice); a.textContent = ""; const tw = a._tw = (a._tw || 0) + 1; aiQLine(a, q, hist);
