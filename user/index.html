@@ -1418,6 +1418,7 @@ function aiLocal(){
 // AI 連不上時，能用即時資料直接回答的問題就直接答；答不了回傳 null
 function aiLocalQ(q){
   const keys = [...new Set(aiToKey(q).match(/(?:indoor|outdoor)[1-4]/g) || [])], free = KEYS.filter(k => status(k) === "free");
+  if (window.SP_LANG === "en") return aiLocalEn(q, keys, free);
   const list = (ks, none) => ks.length ? `${ks.join("、")} 可以停，共 ${ks.length} 格。` : none;
   if (keys.length) return keys.map(k => { const e = S.lastEv && S.lastEv[k], s = status(k), known = e && parseOcc(e.occ) === S.spots[k].occ && (s === "free" || s === "taken");
     return `${k} 目前${word[s]}${known ? `，已${s === "taken" ? "停" : "空"} ${since(e.ts)}` : ""}，${isIn(k) ? "室內有雨棚" : "室外露天"}`; }).join("；") + "。";
@@ -1426,6 +1427,18 @@ function aiLocalQ(q){
   if (/多久|什麼時候|何時|when/i.test(q)) { if (free.length) return `現在就有 ${free.length} 格空位。`; const n = nextFree(); return n && n > Date.now() ? `預計約 ${hm(n)} 會有空位。` : "目前全滿，還估不出時間，可以先開啟空位提醒。"; }
   if (/幾點|尖峰|最多車|busy|peak/i.test(q) && S.evAll && S.evAll.length) return `最近紀錄中，最多車進場的時段是 ${aiBusyHour(S.evAll.filter(e => parseOcc(e.occ)).map(e => e.ts))}。`;
   if (/幾格|幾個|空位|有位|free|how many/i.test(q)) return list(free, "目前沒有空位。");
+  return null;
+}
+// 英文介面直接給整句英文，逐詞翻譯會變成中英夾雜
+function aiLocalEn(q, keys, free){
+  const W = {off: "under maintenance", taken: "taken", free: "free", held: "held by someone else", myheld: "held for you"};
+  const spots = n => `${n} spot${n === 1 ? "" : "s"}`, list = (ks, none) => ks.length ? `${ks.join(", ")} ${ks.length === 1 ? "is" : "are"} free (${spots(ks.length)}).` : none;
+  if (keys.length) return keys.map(k => `${k} is ${W[status(k)]}. It is ${isIn(k) ? "indoor and covered" : "outdoor"}.`).join(" ");
+  if (/雨棚|室內|indoor|cover|rain/i.test(q)) return list(free.filter(isIn), "No covered indoor spot is free.");
+  if (/室外|outdoor/i.test(q)) return list(free.filter(k => !isIn(k)), "No outdoor spot is free.");
+  if (/多久|when|how long/i.test(q)) { if (free.length) return `${spots(free.length)} free right now.`; const n = nextFree(); return n && n > Date.now() ? `One may open around ${hm(n)}.` : "The lot is full and there is no estimate yet. You can turn on spot alerts."; }
+  if (/幾點|busy|busiest|peak/i.test(q) && S.evAll && S.evAll.length) { const h = Array(24).fill(0); S.evAll.forEach(e => { if (parseOcc(e.occ)) h[new Date(e.ts).getHours()]++; }); const m = h.indexOf(Math.max(...h)); return `Most cars arrive between ${m}:00 and ${(m + 1) % 24}:00, from recent records.`; }
+  if (/幾格|空位|free|how many|available/i.test(q)) return list(free, "No spot is free right now.");
   return null;
 }
 // 自己問問題時才附上的統計（不放進共用快取，App 的快取格式不受影響）

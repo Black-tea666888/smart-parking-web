@@ -92,6 +92,13 @@ test("user: simple questions are answered from live data when the AI is unavaila
     await p.waitForTimeout(1500); assert.match(await p.textContent("#aiAns .aiBody"), want);
   }
 }));
+test("user: those answers are whole English sentences in English", () => page({ lang: "en" }, async p => {
+  await text(p, "#free", "4");
+  for (const [q, want] of [["is I1 free?", "I1 is taken. It is indoor and covered."], ["which are covered", "I2, I3 are free (2 spots)."], ["when will one open", "4 spots free right now."]]) {
+    await p.fill("#aiQ", q); await p.click("#aiAskBtn"); await p.waitForFunction(() => !document.getElementById("aiAskBtn").disabled && document.querySelector("#aiAns .aiBody"), null, { timeout: 20000 });
+    await p.waitForTimeout(1800); assert.equal((await p.textContent("#aiAns .aiBody")).trim(), want);
+  }
+}));
 test("user: settings menu switches the view and closes with Escape", () => page({}, async p => {
   await text(p, "#free", "4"); await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.textContent("#b3dV"), "平面"); assert.equal(await p.evaluate(() => document.getElementById("lot").classList.contains("d3")), false);
   await p.keyboard.press("Escape"); assert.equal(await p.isVisible("#setMenu"), false); assert.equal(await p.evaluate(() => document.activeElement.id), "bSet");
