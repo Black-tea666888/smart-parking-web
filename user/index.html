@@ -902,6 +902,7 @@ function render(){
 
   if (S.open) fillSheet();
   if (S.route) requestAnimationFrame(drawRoute);
+  if (S.guide && ["off", "held"].includes(status(S.guide))) setTimeout(reroute, 0);
 }
 
 // 內容真的變了才換掉：動畫不會被打斷，手指正在按的按鈕也不會消失（倒數的數字另外每秒更新，不算變化）
@@ -961,6 +962,13 @@ function showRoute(k){
   $("lot").scrollIntoView({behavior:"smooth", block:"center"});
   if (navigator.vibrate) navigator.vibrate(15);
 }
+// 導引途中，那一格變成維修或被別人保留：換到下一個空位，不繼續帶去不能停的地方
+function reroute(){
+  const k = S.guide; if (!k || !["off", "held"].includes(status(k))) return;
+  const n = KEYS.find(x => status(x) === "myheld") || KEYS.find(x => status(x) === "free");
+  endRoute(); if (n) showRoute(n);
+  toast(n ? `${label(k)} 剛剛不能停了，改帶你去 ${label(n)}` : `${label(k)} 剛剛不能停了，目前沒有其他空位`);
+}
 function drawRoute(){
   const k = S.route, lot = $("lot"), bay = lot.querySelector(`.bay[data-k="${k}"]`);
   if (!bay) return;
@@ -1011,6 +1019,7 @@ function fillSheet(){
   $("sHist").innerHTML = lg.length
     ? `<p>本次開啟後的變化</p>` + lg.map(e => `<div class="e"><time>${hms(e.t)}</time><i style="background:${e.occ ? "var(--taken)" : "var(--free)"}"></i>${e.occ ? "有車停入" : "車輛離開"}</div>`).join("")
     : `<p>開啟頁面後這格還沒有變化</p>`;
+  $("sRoute").hidden = (s === "off" || s === "held") && !(S.mine && S.mine.key === k);
   $("sRoute").textContent = S.mine && S.mine.key === k ? "帶我回車上" : "顯示路線";
   const hb = $("sHold");
   hb.hidden = !S.writeHold || !(s === "myheld" || (s === "free" && !myHold()));
