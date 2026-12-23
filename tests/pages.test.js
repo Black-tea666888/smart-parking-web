@@ -106,6 +106,25 @@ test("user: leaving ends the way-back route, and the question is not under the t
   assert.ok(await p.evaluate(() => document.querySelector("#ask").getBoundingClientRect().bottom <= document.querySelector(".dock").getBoundingClientRect().top), "question above the toolbar");
   await p.click("#askYes"); await p.waitForTimeout(400); assert.ok(await p.locator("#endGuide").isHidden(), "route ended");
 }));
+test("back button closes the open panel first, then leaves", async () => {
+  await page({}, async p => {
+    const first = p.url(), shown = () => p.evaluate(() => document.querySelector("#sheet").classList.contains("show"));
+    await text(p, "#pickId", "I2"); await p.click('#list [data-k="indoor3"]'); assert.ok(await shown()); await p.goBack(); await p.waitForFunction(() => !document.querySelector("#sheet").classList.contains("show")); assert.equal(p.url(), first);
+    await p.click("#bSet"); await p.goBack(); await p.waitForFunction(() => document.querySelector("#setMenu").hidden);
+    await p.click('#list [data-k="indoor3"]'); await p.keyboard.press("Escape"); assert.ok(!await shown()); await p.click('#list [data-k="indoor1"]'); assert.ok(await shown(), "opens again"); await p.keyboard.press("Escape");
+    await p.goBack().catch(() => {}); await p.waitForFunction(() => location.href === "about:blank").catch(() => {}); assert.equal(p.url(), "about:blank", "one press leaves when nothing is open");
+  });
+  await page(admin, async p => { await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.waitForTimeout(300); await p.goBack(); await p.waitForFunction(() => document.querySelector("#modal-bg").classList.contains("hidden")); });
+});
+test("admin: a change can be undone, unless the spot changed again", () => page(admin, async p => {
+  await ready(p); const go = async () => { await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-ok"); await p.waitForSelector(".toast-undo"); }, val = k => p.evaluate(k => k.split("/").reduce((o, x) => o?.[x], __fb.db), k);
+  await go(); assert.equal(await val("parking/indoor2"), "1"); await p.click(".toast-undo"); await p.waitForTimeout(300); assert.equal(await val("parking/indoor2"), "0");
+  await go(); await put(p, "parking/indoor2", "0"); await p.waitForTimeout(200); await p.click(".toast-undo"); await text(p, "#toast-wrap", "沒有復原"); assert.equal(await val("parking/indoor2"), "0");
+}));
+test("user: spot details use the saved history", () => page({}, async p => {
+  await text(p, "#pickId", "I2"); await p.waitForTimeout(300); await p.click('#list [data-k="indoor1"]'); assert.equal(await p.locator("#sHist .e").count(), 3);
+  await p.keyboard.press("Escape"); await p.click('#list [data-k="indoor3"]'); await text(p, "#sSince", "還沒有紀錄"); await text(p, "#sHist", "還沒有進出紀錄");
+}));
 test("pages do not jump while loading, and do nothing when idle", async () => {
   for (const o of [{}, admin]) await page({ ...o, size: { width: 390, height: 844 } }, async p => {
     await p.addInitScript(() => { window.__cls = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) __cls += e.value; })).observe({ type: "layout-shift", buffered: true }); });

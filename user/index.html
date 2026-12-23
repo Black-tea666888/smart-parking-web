@@ -254,7 +254,7 @@
   .hist{margin-top:4px;border-top:1px solid var(--hair);padding-top:10px}
   .hist p{margin:0 0 6px;font-size:13px;color:var(--muted)}
   .hist .e{display:flex;align-items:center;gap:10px;font-size:14px;padding:4px 0}
-  .hist .e time{font:500 15px/1 var(--f-num);color:var(--muted);width:64px}
+  .hist .e time{font:500 15px/1 var(--f-num);color:var(--muted);width:92px}
   .hist .e i{width:8px;height:8px;border-radius:50%}
   .btn.line{background:none;border:1.5px solid var(--hair)}
   /* 保留車位 */
@@ -648,7 +648,6 @@
     <button class="btn main" id="sPark">我停在這格</button>
   </div>
   <div class="acts one"><button class="btn hold" id="sHold" hidden>保留 10 分鐘</button></div>
-  <p class="fine">時間從開啟頁面後開始記錄</p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="sr" id="sr" aria-live="polite"></div>
@@ -1009,7 +1008,7 @@ function fillSheet(){
   $("sState").textContent = word[s];
   $("sZone").textContent = isIn(k) ? "室內，有雨棚" : "室外，露天";
   const ks = knownSince(k);
-  $("sSince").textContent = ks ? when(ks) : hms(S.spots[k].since);
+  $("sSince").textContent = ks ? when(ks) : "還沒有紀錄";
   const mine = S.mine && S.mine.key === k;
   $("sPark").textContent = mine ? "清除記錄" : "我停在這格";
   $("sPark").disabled = s === "off";
@@ -1020,10 +1019,12 @@ function fillSheet(){
     if (ks) { const t = ks + S.avgStay; $("sEstK").textContent = "預計空出"; $("sEst").textContent = t > Date.now() ? `約 ${hm(t)}（平均停 ${mins(S.avgStay)} 分）` : `隨時可能離開（已停 ${since(ks)}）`; }
     else { $("sEstK").textContent = "平均停車"; $("sEst").textContent = `約 ${mins(S.avgStay)} 分鐘`; }
   }
-  const lg = S.log[k];
+  // 資料庫的事件紀錄，加上剛剛在這頁看到、還沒寫進紀錄的變化
+  const evs = (S.evAll || []).filter(e => e.key === k).map(e => ({t: e.ts, occ: parseOcc(e.occ)})).sort((a, b) => b.t - a.t), last = evs[0];
+  const lg = S.log[k].filter(e => !last || (e.t > last.t && !(e.occ === last.occ && e.t - last.t < 60000))).concat(evs).slice(0, 4);
   $("sHist").innerHTML = lg.length
-    ? `<p>本次開啟後的變化</p>` + lg.map(e => `<div class="e"><time>${hms(e.t)}</time><i style="background:${e.occ ? "var(--taken)" : "var(--free)"}"></i>${e.occ ? "有車停入" : "車輛離開"}</div>`).join("")
-    : `<p>開啟頁面後這格還沒有變化</p>`;
+    ? `<p>最近進出</p>` + lg.map(e => `<div class="e"><time>${new Date(e.t).toDateString() === new Date().toDateString() ? hm(e.t) : when(e.t)}</time><i style="background:${e.occ ? "var(--taken)" : "var(--free)"}"></i>${e.occ ? "有車停入" : "車輛離開"}</div>`).join("")
+    : `<p>還沒有進出紀錄</p>`;
   $("sRoute").hidden = (s === "off" || s === "held") && !(S.mine && S.mine.key === k);
   $("sRoute").textContent = S.mine && S.mine.key === k ? "帶我回車上" : "顯示路線";
   const hb = $("sHold");
@@ -1033,7 +1034,8 @@ function fillSheet(){
 // 面板打開時，後面的頁面不能被 Tab 或報讀器碰到；關閉後回到原本那格
 const setBehind = v => { document.querySelector("main").inert = v; document.querySelector(".dock").inert = v; };
 let sheetFrom = null;
-function openSheet(k){ if (!k) return; const f = document.activeElement; sheetFrom = f && f.closest("#list") ? "#list" : ".lot"; S.open = k; setBehind(true); fillSheet(); $("sheet").style.transform = ""; $("sheet").classList.add("show"); $("scrim").classList.add("show"); $("sPark").focus({preventScroll:true}); if (navigator.vibrate) navigator.vibrate(8); }
+const BACK = window.SP_BACK || Object.assign(() => {}, { hold() {} });   // 手機返回鍵先關小視窗（i18n.js）；拿到舊快取時照常運作
+function openSheet(k){ if (!k) return; const f = document.activeElement; sheetFrom = f && f.closest("#list") ? "#list" : ".lot"; S.open = k; BACK.hold(); setBehind(true); fillSheet(); $("sheet").style.transform = ""; $("sheet").classList.add("show"); $("scrim").classList.add("show"); $("sPark").focus({preventScroll:true}); if (navigator.vibrate) navigator.vibrate(8); }
 function closeSheet(){ if (!S.open) return; const b = document.querySelector(`${sheetFrom} [data-k="${S.open}"]`); setBehind(false); if (b) b.focus({preventScroll:true}); S.open = null; $("sheet").classList.remove("show"); $("scrim").classList.remove("show"); }
 
 document.addEventListener("click", e => {
@@ -1050,6 +1052,7 @@ $("pick").onclick = () => { const k = $("pick").dataset.pick; if (k) showRoute(k
 })();
 $("scrim").onclick = closeSheet;
 $("sRoute").onclick = () => { const k = S.open; closeSheet(); showRoute(k); };
+BACK(() => { if (S.open) { closeSheet(); return true; } if (!$("setMenu").hidden) { setMenu(false); return true; } });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("setMenu").hidden) { setMenu(false); $("bSet").focus(); } if (!$("coach").hidden) endCoach(); closeSheet(); } });
 $("sPark").onclick = () => {
   const k = S.open, same = S.mine && S.mine.key === k;
@@ -1079,7 +1082,7 @@ if (SHOW) $("more").replaceWith(...$("more").querySelectorAll(":scope > div"));
 // 手機輕震一下，讓重要按鈕有手感（不支援的裝置會略過）
 document.addEventListener("click", e => { if (navigator.vibrate && e.target.closest(".bay,.pick,.btn,.dock button")) navigator.vibrate(8); });
 // 設定選單：點外面或按 Esc 關閉
-const setMenu = open => { $("setMenu").hidden = !open; $("bSet").setAttribute("aria-expanded", open); };
+const setMenu = open => { if (open) BACK.hold(); $("setMenu").hidden = !open; $("bSet").setAttribute("aria-expanded", open); };
 $("bSet").onclick = () => setMenu($("setMenu").hidden);
 document.addEventListener("pointerdown", e => { if (!e.target.closest(".setwrap")) setMenu(false); });
 // 互動式新手導覽

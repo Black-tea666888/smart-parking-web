@@ -434,6 +434,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const $ = id => document.getElementById(id);
 
 /* ── Modal / Toast ──────────────────────────────────────────────── */
+const BACK = window.SP_BACK || Object.assign(() => {}, { hold() {} });   // 手機返回鍵先關小視窗（i18n.js）；拿到舊快取時照常運作
 let _modalResolve = null;
 function showModal(title, msg, { okLabel = '確認', danger = false, icon = '' } = {}) {
   return new Promise(resolve => {
@@ -446,6 +447,7 @@ function showModal(title, msg, { okLabel = '確認', danger = false, icon = '' }
     $('modal-ok').className = 'modal-ok' + (danger ? ' danger' : '');
     $('modal-bg').classList.remove('hidden');
     modalFocus(true, danger);
+    BACK.hold();
   });
 }
 // 對話框打開時，後面的畫面不能操作；關閉後回到原本的按鈕
@@ -460,6 +462,7 @@ function closeModal(v) {
   modalFocus(false);
   if (_modalResolve) { _modalResolve(v); _modalResolve = null; }
 }
+BACK(() => { if (_modalResolve) { closeModal(false); return true; } });
 $('modal-ok').addEventListener('click', () => closeModal(true));
 $('modal-cancel').addEventListener('click', () => closeModal(false));
 $('modal-bg').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(false); });
