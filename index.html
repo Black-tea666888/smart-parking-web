@@ -145,6 +145,7 @@ body {
   pointer-events: auto;
 }
 .toast.show { opacity: 1; transform: none; }
+.toast-undo { margin: -8px -10px -8px 10px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: #F5B700; color: #1F2933; font: inherit; font-weight: 700; cursor: pointer; }
 .toast-ok   { background: var(--surface); border: 1px solid rgba(42,157,143,.3); color: var(--free-t); }
 .toast-err  { background: var(--surface);  border: 1px solid rgba(214,69,69,.3);  color: var(--taken-t); }
 .toast-info { background: var(--surface); border: 1px solid var(--border); color: var(--ink-2); }
@@ -1348,6 +1349,7 @@ const DEV_TIMEOUT  = 10000;  // 超過 10 秒沒回報＝感測器離線
 let   srvSkew      = 0;   // 伺服器時間 − 本機時間（.info/serverTimeOffset）
 
 /* ── Modal ──────────────────────────────────────────────────────── */
+const BACK = window.SP_BACK || Object.assign(() => {}, { hold() {} });   // 手機返回鍵先關小視窗（i18n.js）；拿到舊快取時照常運作
 let _modalResolve = null;
 function showModal(title, msg, { okLabel='確認', danger=false, icon='', altLabel='' } = {}) {
   return new Promise(resolve => {
@@ -1364,6 +1366,7 @@ function showModal(title, msg, { okLabel='確認', danger=false, icon='', altLab
     okBtn.className   = 'modal-ok' + (danger ? ' danger' : '');
     document.getElementById('modal-bg').classList.remove('hidden');
     modalFocus(true, danger);
+    BACK.hold();
   });
 }
 // 對話框打開時，後面的畫面不能操作；關閉後回到原本的按鈕
@@ -1379,23 +1382,25 @@ function closeModal(v) {
   modalFocus(false);
   const done = _modalResolve; _modalResolve = null; done(v);
 }
+BACK(() => { if (_modalResolve) { closeModal(false); return true; } if (sidebar.classList.contains('open')) { closeSidebar(); return true; } });
 document.getElementById('modal-ok').addEventListener('click', () => closeModal(true));
 document.getElementById('modal-alt').addEventListener('click', () => closeModal('alt'));
 document.getElementById('modal-cancel').addEventListener('click', () => closeModal(false));
 document.getElementById('modal-bg').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(false); });
 
 /* ── Toast ──────────────────────────────────────────────────────── */
-function toast(msg, type = 'info') {
+function toast(msg, type = 'info', undo) {
   const wrap = document.getElementById('toast-wrap');
   const el   = document.createElement('div');
   el.className   = `toast toast-${type}`;
   el.textContent = msg;
+  if (undo) { const b = document.createElement('button'); b.className = 'toast-undo'; b.textContent = '復原'; b.onclick = () => { el.remove(); undo(); }; el.appendChild(b); }
   wrap.appendChild(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
   setTimeout(() => {
     el.classList.remove('show');
     setTimeout(() => el.remove(), 300);
-  }, 3200);
+  }, undo ? 7000 : 3200);
 }
 
 /* ── Dark mode ──────────────────────────────────────────────────── */
@@ -1438,7 +1443,7 @@ function beep(freq, dur = 0.35) {
 /* ── Mobile sidebar ─────────────────────────────────────────────── */
 const sidebar   = document.getElementById('sidebar');
 const sbOverlay = document.getElementById('sb-overlay');
-function openSidebar()  { sidebar.classList.add('open'); sbOverlay.classList.add('show'); }
+function openSidebar()  { BACK.hold(); sidebar.classList.add('open'); sbOverlay.classList.add('show'); }
 function closeSidebar() { sidebar.classList.remove('open'); sbOverlay.classList.remove('show'); }
 document.getElementById('btn-menu').addEventListener('click', () => {
   sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
@@ -2278,11 +2283,15 @@ async function manageSpot(key) {
   const lbl = label(key), occ = S.occupied[key], dis = S.disabled[key], held = heldUntil(key);
   const fail = err => toast('寫入失敗：' + err.message, 'err');
   const acts = [];
+  // 復原維修狀態；按下前如果別人又改過就不動
+  const undoMaint = was => () => !!S.disabled[key] === !was
+    ? set(ref(db, `admin/disabled/${key}`), was ? true : null).then(() => logMaint(key, was)).then(() => toast('已復原', 'ok')).catch(fail) : toast('狀態又變了，沒有復原');
   if (!dis && can('parking')) acts.push([occ ? '改成空位' : '改成有車', () => set(ref(db, `parking/${key}`), occ ? '0' : '1')
-    .then(() => toast(`車位 ${lbl} 已改成${occ ? '空位' : '有車'}`, 'ok'), fail)]);
+    .then(() => toast(`車位 ${lbl} 已改成${occ ? '空位' : '有車'}`, 'ok', () => !!S.occupied[key] === !occ
+      ? set(ref(db, `parking/${key}`), occ ? '1' : '0').then(() => toast('已復原', 'ok'), fail) : toast('狀態又變了，沒有復原')), fail)]);
   if (can('maint')) acts.push(dis
-    ? ['恢復使用', () => set(ref(db, `admin/disabled/${key}`), null).then(() => logMaint(key, false)).then(() => toast(`車位 ${lbl} 已恢復`, 'ok')).catch(fail)]
-    : ['設為維修中', () => set(ref(db, `admin/disabled/${key}`), true).then(() => logMaint(key, true)).then(() => toast(`車位 ${lbl} 已設為維修中`, 'ok')).catch(fail)]);
+    ? ['恢復使用', () => set(ref(db, `admin/disabled/${key}`), null).then(() => logMaint(key, false)).then(() => toast(`車位 ${lbl} 已恢復`, 'ok', undoMaint(true))).catch(fail)]
+    : ['設為維修中', () => set(ref(db, `admin/disabled/${key}`), true).then(() => logMaint(key, true)).then(() => toast(`車位 ${lbl} 已設為維修中`, 'ok', undoMaint(false))).catch(fail)]);
   if (!acts.length) { denied(dis ? 'maint' : 'parking'); return; }
   const now = dis ? '維修中' : occ ? '有車' : held ? `保留到 ${fmtTime(held).slice(0, 5)}` : '空位';
   S.managing = { key, sig: spotSig(key) };
