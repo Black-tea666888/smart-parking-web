@@ -331,11 +331,10 @@ body.no-clear #btn-clear-log, body.no-export #btn-export { display: none; }
 }
 .sb-conn-dot.online  { background: var(--free); }
 .sb-conn-dot.offline { background: var(--taken); }
-.sb-conn-dot.pulse   { animation: pulse-dot 2s infinite; }
-@keyframes pulse-dot {
-  0%,100%{ box-shadow: 0 0 0 0 rgba(42,157,143,.6); }
-  50%    { box-shadow: 0 0 0 5px rgba(42,157,143,0); }
-}
+/* 只動 transform／opacity，不必每一格都重算畫面 */
+.sb-conn-dot.pulse, .top-live-dot { position: relative; }
+.sb-conn-dot.pulse::after, .top-live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: pulse-dot 2s ease-out infinite; pointer-events: none; }
+@keyframes pulse-dot { 0% { transform: scale(1); opacity: .6; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
 .sb-conn-text { font-size: 12px; color: var(--sb-ink-2); font-weight: 500; }
 
 .sb-toggle-row {
@@ -425,11 +424,11 @@ body.no-clear #btn-clear-log, body.no-export #btn-export { display: none; }
   margin-left: auto;
   display: flex; align-items: center; gap: 8px;
 }
-.top-live-dot.bad { background: var(--taken) !important; animation: none !important; box-shadow: none !important; }
+.top-live-dot.bad { background: var(--taken) !important; }
+.top-live-dot.bad::after { display: none; }
 .top-live-dot {
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--free); flex-shrink: 0;
-  animation: pulse-dot 2s infinite;
 }
 #last-sync {
   font-size: 12px; color: var(--ink-3); white-space: nowrap;
@@ -479,7 +478,7 @@ body.dark #alert-banner { color: var(--brand); }
 .ring-sub-row { display: flex; justify-content: space-between; font-size: 13px; color: #A9B7C7; }
 .ring-sub-row b { color: #EDF2F8; }
 /* 光條：一段就是一格車位，順序和停車場一樣 */
-.segs{display:flex;gap:5px}
+.segs{display:flex;gap:5px;min-height:8px}
 .segs i{flex:1;height:8px;border-radius:3px;background:var(--seg-off);transition:background .5s,box-shadow .5s,transform .5s}
 .segs i:nth-child(5){margin-left:9px}
 .segs .free{background:var(--glow);box-shadow:0 0 14px -1px var(--glow-s)}
@@ -578,6 +577,7 @@ canvas#usage-chart { width: 100%; height: 150px; display: block; cursor: crossha
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
+  min-height: 240px;   /* 先留好位置，資料到了畫面才不會跳 */
 }
 
 /* ── Spot Card Redesign ─────────────────────────────────────────── */
@@ -1343,7 +1343,7 @@ function denied(p) {
   if (!can(p)) { toast('你沒有這個權限，請聯絡業主', 'err'); return true; }
   return false;
 }
-let   devSeen      = null;   // ESP32 最後回報時間（device/lastSeen，伺服器時間）
+let   devSeen;             // undefined＝還沒收到，先不判斷離線；ESP32 最後回報時間（device/lastSeen，伺服器時間）
 const DEV_TIMEOUT  = 10000;  // 超過 10 秒沒回報＝感測器離線
 let   srvSkew      = 0;   // 伺服器時間 − 本機時間（.info/serverTimeOffset）
 
@@ -1981,6 +1981,7 @@ onValue(ref(db, 'parking'), snap => {
 onValue(ref(db, '.info/connected'), snap => {
   const on = snap.val() === true, was = dbOnline;
   dbOnline = on;
+  if (on) S.wasOnline = true;   // 剛開啟、還在連線時不算中斷
   if (on && !was && S.loaded) resync();
   document.getElementById('conn-dot').className    = 'sb-conn-dot ' + (on ? 'online pulse' : 'offline');
   document.getElementById('conn-text').textContent = on ? '已連線' : '離線';
@@ -1999,7 +2000,7 @@ onValue(ref(db, 'device/lastSeen'), snap => {
   const v = snap.val();
   devSeen = typeof v === 'number' ? v : null;
   renderDevice();
-});
+}, () => { devSeen = null; });
 
 // 預留：ESP32 之後上傳的重量 sensors/<key>（數字或 {weight}）與門檻 admin/weightThreshold，兩者都有 AI 才比對
 onValue(ref(db, 'sensors'), snap => {
@@ -2046,10 +2047,10 @@ setInterval(() => { if (dbOnline) resync(); }, 60000);
 
 // 上方「N 秒前更新」與每格「N 秒前確認」（跟使用者網頁一樣 1～59 秒循環）
 // 感測器離線：頁面連得上 Firebase，但 ESP32 超過 10 秒沒寫 device/lastSeen
-function devOff() { return S.loaded && dbOnline && (!devSeen || Date.now() + srvSkew - devSeen > DEV_TIMEOUT); }
+function devOff() { return S.loaded && dbOnline && devSeen !== undefined && (!devSeen || Date.now() + srvSkew - devSeen > DEV_TIMEOUT); }
 let devWasOff = null;
 function renderDevice() {
-  const off = devOff(), offline = S.loaded && !dbOnline, el = document.getElementById('device-banner');
+  const off = devOff(), offline = S.loaded && !dbOnline && S.wasOnline, el = document.getElementById('device-banner');
   devWasOff = off;
   el.className   = 'banner' + (off || offline || S.noData ? ' show' : '');
   document.getElementById('top-live-dot').classList.toggle('bad', off || offline);

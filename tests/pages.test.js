@@ -99,6 +99,21 @@ test("user: those answers are whole English sentences in English", () => page({ 
     await p.waitForTimeout(1800); assert.equal((await p.textContent("#aiAns .aiBody")).trim(), want);
   }
 }));
+test("user: leaving ends the way-back route, and the question is not under the toolbar", () => page({ size: { width: 390, height: 844 } }, async p => {
+  await text(p, "#pickId", "I2"); await p.click("#pick"); await p.waitForTimeout(500); await p.evaluate(() => __fb.set("parking/indoor2", "1")); await p.waitForTimeout(800);
+  await p.click("#bCar"); await text(p, "#endGuideT", "帶你回到 I2");
+  await p.evaluate(() => __fb.set("parking/indoor2", "0")); await p.waitForTimeout(500);
+  assert.ok(await p.evaluate(() => document.querySelector("#ask").getBoundingClientRect().bottom <= document.querySelector(".dock").getBoundingClientRect().top), "question above the toolbar");
+  await p.click("#askYes"); await p.waitForTimeout(400); assert.ok(await p.locator("#endGuide").isHidden(), "route ended");
+}));
+test("pages do not jump while loading, and do nothing when idle", async () => {
+  for (const o of [{}, admin]) await page({ ...o, size: { width: 390, height: 844 } }, async p => {
+    await p.addInitScript(() => { window.__cls = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) __cls += e.value; })).observe({ type: "layout-shift", buffered: true }); });
+    for (let i = 0; i < 4; i++) { await p.reload(); await p.waitForTimeout(1500); const cls = await p.evaluate(() => __cls); assert.ok(cls < 0.05, `layout shift ${cls}`); }
+    const c = await p.context().newCDPSession(p); await c.send("Performance.enable"); const styles = async () => (await c.send("Performance.getMetrics")).metrics.find(m => m.name === "RecalcStyleCount").value;
+    const a = await styles(); await p.waitForTimeout(2000); const n = await styles() - a; assert.ok(n < 30, `${n} style updates in 2 s`);
+  });
+});
 test("user: settings menu switches the view and closes with Escape", () => page({}, async p => {
   await text(p, "#free", "4"); await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.textContent("#b3dV"), "平面"); assert.equal(await p.evaluate(() => document.getElementById("lot").classList.contains("d3")), false);
   await p.keyboard.press("Escape"); assert.equal(await p.isVisible("#setMenu"), false); assert.equal(await p.evaluate(() => document.activeElement.id), "bSet");

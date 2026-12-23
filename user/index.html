@@ -56,8 +56,11 @@
   .top h1{font-size:17px;font-weight:700;margin:0;letter-spacing:.02em}
   .live{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
   .live i{width:7px;height:7px;border-radius:50%;background:var(--taken)}
-  .live.on i{background:var(--free);animation:beat 2.4s infinite}
-  @keyframes beat{0%{box-shadow:0 0 0 0 rgba(42,157,143,.55)}70%,100%{box-shadow:0 0 0 7px rgba(42,157,143,0)}}
+  .live.on i{background:var(--free)}
+  /* 只動 transform／opacity，交給顯示晶片畫，手機才不會一直重算畫面 */
+  .live i,.endguide i{position:relative}
+  .live.on i::after,.endguide i::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:beat 2.4s ease-out infinite;pointer-events:none}
+  @keyframes beat{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(3);opacity:0}}
 
   /* 主角：停車場俯視圖 */
   .lot{background:var(--asphalt);border-radius:22px;padding:14px 12px 12px;color:#fff;position:relative;overflow:hidden}
@@ -223,7 +226,7 @@
   .btn.main{background:var(--paint);color:#1F2933}
   .fine{font-size:12px;color:var(--muted);margin:12px 0 0}
 
-  .toast{pointer-events:none;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translate(-50%,24px);opacity:0;z-index:8;
+  .toast{pointer-events:none;position:fixed;left:50%;width:max-content;max-width:calc(100vw - 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translate(-50%,24px);opacity:0;z-index:8;
     background:#1F2933;color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;transition:.25s;max-width:calc(100vw - 32px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
   .toast.show{transform:translate(-50%,0);opacity:1}
   /* 導引路線 */
@@ -406,7 +409,7 @@
   .resetview{position:absolute;right:10px;top:-2px;z-index:4;font-size:12px;font-weight:700;background:var(--surface);color:var(--text);border:1px solid var(--hair);border-radius:20px;padding:5px 10px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
   /* 導引中：結束按鈕 */
   .endguide{display:flex;align-items:center;gap:8px;margin:12px auto 0;font-size:14px;font-weight:700;background:var(--paint);color:#1F2933;border-radius:22px;padding:9px 16px;box-shadow:0 6px 18px rgba(245,183,0,.35)}
-  .endguide i{width:8px;height:8px;border-radius:50%;background:#1F2933;animation:beat 1.6s infinite}
+  .endguide i{width:8px;height:8px;border-radius:50%;background:#1F2933}
   /* 車子離開的動畫 */
   .ghostcar{position:absolute;left:50%;top:50%;margin:-32px 0 0 -18px;pointer-events:none;transform-style:preserve-3d}
   .ghostcar .car{animation:leaveIn 1s cubic-bezier(.5,0,.8,.4) forwards}
@@ -415,6 +418,8 @@
   @keyframes leaveOut{from{transform:translate3d(0,0,14px);opacity:1}to{transform:translate3d(0,-80px,14px);opacity:0}}
   @media (min-width:760px){ .ghostcar{margin:-44px 0 0 -25px} }
   /* 離場確認 */
+  /* 手機上浮在工具列上面，不會被蓋住，也不會把畫面往下推 */
+  @media (max-width:759px),(max-height:500px){ .ask{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);max-width:496px;margin:0 auto!important;z-index:7;box-shadow:0 14px 34px -10px rgba(5,10,16,.45)} }
   .ask{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--surface);border:1.5px solid var(--free)}
   .ask span{flex:1;font-size:14px} .ask button{font-size:13px;font-weight:700;padding:7px 12px;border-radius:12px;background:var(--hair)}
   .ask button.y{background:var(--free);color:#fff}
@@ -481,7 +486,7 @@
 
   /* ── 質感：停車場的燈光是主角，其他元件保持安靜 ── */
   /* 光條：一段就是一格車位，順序和停車場一樣 */
-  .segs{display:flex;gap:5px}
+  .segs{display:flex;gap:5px;min-height:8px}
   .segs i{flex:1;height:8px;border-radius:3px;background:var(--seg-off);transition:background .5s,box-shadow .5s,transform .5s}
   .segs i:nth-child(5){margin-left:9px}
   .segs .free{background:var(--glow);box-shadow:0 0 14px -1px var(--glow-s)}
@@ -549,13 +554,13 @@
 
   <div class="cols"><div class="colA">
   <div class="offline" id="offline" hidden>連線中斷，畫面是最後收到的資料，恢復後會自動更新</div>
-  <div class="stage" id="stage"><button class="resetview" id="resetView" hidden>重設視角</button><section class="lot wait" id="lot" aria-label="停車場平面圖">
+  <div class="stage" id="stage"><button class="resetview" id="resetView" hidden>重設視角</button><section class="lot wait d3" id="lot" aria-label="停車場平面圖"><script>try{const f=localStorage.getItem("sp_flat");if(f&&f!=="null")document.getElementById("lot").classList.remove("d3")}catch(e){}</script>
     <svg class="route" id="route" aria-hidden="true"></svg>
     <div class="g3" id="g3" aria-hidden="true" hidden><i class="runner" id="runner"></i><span class="rings" id="rings"><i></i><i></i><i></i></span><i class="pillar" id="pillar"></i><span class="pin" id="pin"><b id="pinT"></b></span></div>
     <div class="zone"><span>室內</span><b id="zIn">–</b></div>
-    <div class="canopy"><div class="roof" aria-hidden="true"><span class="cl">雨棚</span></div><i class="post bl"></i><i class="post br"></i><div class="row" id="rowIn"></div><div class="roof3" aria-hidden="true"><span>雨棚</span></div><i class="pole p1"></i><i class="pole p2"></i><i class="pole p3"></i><i class="pole p4"></i></div>
+    <div class="canopy"><div class="roof" aria-hidden="true"><span class="cl">雨棚</span></div><i class="post bl"></i><i class="post br"></i><div class="row" id="rowIn"><div class="bay" aria-hidden="true"></div><div class="bay" aria-hidden="true"></div><div class="bay" aria-hidden="true"></div><div class="bay" aria-hidden="true"></div></div><div class="roof3" aria-hidden="true"><span>雨棚</span></div><i class="pole p1"></i><i class="pole p2"></i><i class="pole p3"></i><i class="pole p4"></i></div>
     <div class="aisle" id="aisle"><span class="gate" id="gate">入口</span><em id="aisleText">車道 →</em></div>
-    <div class="row" id="rowOut"></div>
+    <div class="row" id="rowOut"><div class="bay" aria-hidden="true"></div><div class="bay" aria-hidden="true"></div><div class="bay" aria-hidden="true"></div><div class="bay" aria-hidden="true"></div></div>
     <div class="yard" aria-hidden="true"><i class="tree"></i><i class="lamp"></i><i class="tree s"></i><i class="tree"></i><i class="lamp"></i><i class="tree s"></i><i class="tree"></i></div>
     <div class="zone" style="margin:8px 4px 0"><span>室外・露天<em class="sky" id="sky"></em></span><b id="zOut">–</b></div>
   </section></div>
@@ -694,7 +699,7 @@ const HOLD_MS = 10 * 60 * 1000;
 const srvNow = () => Date.now() + (S.skew || 0);
 // 感測器（ESP32）每 5 秒寫 device/lastSeen；超過 10 秒沒回報＝感測器離線（demo 模式不判斷）
 const DEV_TIMEOUT = 10000;
-const devOff = () => !Q.has("demo") && S.loaded && S.online && !S.failed && (!S.devSeen || srvNow() - S.devSeen > DEV_TIMEOUT);
+const devOff = () => !Q.has("demo") && S.loaded && S.online && !S.failed && S.devSeen !== undefined && (!S.devSeen || srvNow() - S.devSeen > DEV_TIMEOUT);
 const heldBy = k => { const r = S.reserve[k]; return r && r.until > srvNow() ? r : null; };
 const myHold = () => KEYS.find(k => { const r = heldBy(k); return r && r.by === CID && !S.spots[k].occ && !off(k); });
 const isOpen = s => s === "free" || s === "myheld";
@@ -844,7 +849,7 @@ function render(){
   $("zOut").textContent = S.loaded ? `空 ${zf(KEYS.slice(4))}` : "–";
 
   tween($("free"), S.loaded ? free.length : null);
-  $("offline").hidden = !(S.loaded && (!S.online || dOff));
+  $("offline").hidden = !(S.loaded && ((!S.online && (S.wasOnline || S.stale)) || dOff));   // 剛開啟、還在連線時不算中斷，免得提示閃一下把畫面往下推
   $("offline").textContent = !S.online ? "連線中斷，畫面是最後收到的資料，恢復後會自動更新"
     : S.devSeen ? `感測器離線（最後回報 ${hm(S.devSeen)}），車位狀態可能不是最新，恢復後會自動更新` : "感測器尚未連線，車位狀態可能不是最新";
   const isFull = S.loaded && !free.length;
@@ -1067,7 +1072,7 @@ const set3d = on => { $("lot").classList.toggle("d3", on); $("b3dV").textContent
 set3d(!store.get("sp_flat"));
 $("b3d").onclick = () => set3d(!$("lot").classList.contains("d3"));
 $("endGuide").onclick = endRoute;
-$("askYes").onclick = () => { S.mine = null; store.set("sp_mycar", null); $("ask").hidden = true; toast("已清除停車記錄，一路順風"); render(); };
+$("askYes").onclick = () => { if (S.mine && S.route === S.mine.key) endRoute(); S.mine = null; store.set("sp_mycar", null); $("ask").hidden = true; toast("已清除停車記錄，一路順風"); render(); };
 $("askNo").onclick = () => { $("ask").hidden = true; };
 // 展覽畫面不收合：移出 <details>，最近動態才能跟著剩下的高度縮
 if (SHOW) $("more").replaceWith(...$("more").querySelectorAll(":scope > div"));
@@ -1264,7 +1269,7 @@ async function connect(){
     S.writeHold = (k, v) => set(ref(db, `reserve/${k}`), v || {until: 0, by: CID}).then(() => true, () => { toast(v ? "保留失敗，這格可能剛被別人保留或已有車" : "取消失敗，請檢查網路"); return false; });
     onValue(ref(db, ".info/serverTimeOffset"), s => { S.skew = s.val() || 0; });
     onValue(ref(db, "device/lastSeen"), s => { const v = s.val(); S.devSeen = typeof v === "number" ? v : null; if (devOff() !== !!S.devWasOff) render(); else stamp(); }, () => { S.devSeen = null; });
-    onValue(ref(db, ".info/connected"), s => { const was = S.online; S.online = s.val() === true; render(); if (S.online && !was && S.loaded) resync(); });
+    onValue(ref(db, ".info/connected"), s => { const was = S.online; S.online = s.val() === true; if (S.online) S.wasOnline = true; render(); if (S.online && !was && S.loaded) resync(); });
     // 依 ts 取最新 300 筆（不指定排序會照 key 字母排，拿到的是 outdoor 幾格的舊事件）
     onValue(query(ref(db, "events"), orderByChild("ts"), limitToLast(300)), s => {
       const v = s.val();
@@ -1290,7 +1295,7 @@ async function revive(){
 addEventListener("online", revive); setInterval(revive, 15000);
 function demo(){
   const val = {indoor1:"1",indoor2:"0",indoor3:"0",indoor4:"1",outdoor1:"0",outdoor2:"1",outdoor3:"0",outdoor4:"0"};
-  S.online = true; S.disabled = {outdoor4:true}; S.localFeed = true;
+  S.online = S.wasOnline = true; S.disabled = {outdoor4:true}; S.localFeed = true;
   S.reserve = {outdoor3: {until: Date.now() + 6 * 60 * 1000, by: "someone"}};
   S.stays = [38, 52, 41, 47, 35, 60, 44].map(m => m * 60000); S.avgStay = median(S.stays);
   S.writeHold = (k, v) => { if (v) S.reserve[k] = v; else delete S.reserve[k]; render(); return Promise.resolve(true); };
