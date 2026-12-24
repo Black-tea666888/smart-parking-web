@@ -279,3 +279,33 @@ for (const [name, o, act] of [["user", {}], ["user settings", {}, p => p.click("
     if (o === admin) await ready(p); else await p.waitForTimeout(800); if (act) await act(p); await p.waitForTimeout(500); await p.evaluate(AXE);
     assert.deepEqual(await p.evaluate(async () => (await axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(" ")).join(", ")}`)), []);
   }));
+
+// ── 3D scene (WebGL) ── ?gl lets it run on the software renderer that test machines have
+const page3 = async (o, fn) => { const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  try { const p = await open(b, srv.url, { path: "/user/?gl&day", gl: 1, size: { width: 390, height: 844 }, ...o }); await p.waitForFunction(() => window.__lot3d && document.querySelector("#stage").classList.contains("gl"), null, { timeout: 30000 }); await p.evaluate(() => __lot3d.step(2, 10)); await fn(p, (sec, fps = 10) => p.evaluate(([s, f]) => { __lot3d.step(s, f); return __lot3d.info(); }, [sec, fps])); assert.deepEqual(p.errors, []); } finally { await b.close(); } };
+const spot = (p, k) => p.evaluate(k => { const r = __lot3d.rect(k); return [r.x + r.width / 2, r.y + r.height / 2]; }, k);
+test("3D: cars drive in and out with the sensors", () => page3({}, async (p, run) => {
+  assert.deepEqual((await run(0)).cars, [true, false, false, true, false, true, false, false]);
+  await put(p, "parking/indoor2", "1"); let i = await run(1); assert.deepEqual(i.moving, ["indoor2"]); i = await run(4); assert.deepEqual(i.moving, []); assert.ok(i.cars[1]);
+  await put(p, "parking/indoor2", "0"); i = await run(1); assert.deepEqual(i.moving, ["indoor2"]); i = await run(6); assert.deepEqual(i.moving, []); assert.ok(!i.cars[1]);
+  await put(p, "parking/indoor2", "1"); await run(1); await put(p, "parking/indoor2", "0"); i = await run(7); assert.ok(!i.cars[1] && !i.moving.length, "leaves again halfway in");
+}));
+test("3D: tapping a spot opens it, dragging turns the view, reset puts it back", () => page3({}, async (p, run) => {
+  const [x, y] = await spot(p, "outdoor1"); await p.mouse.click(x, y); await text(p, "#sId", "O1"); await p.keyboard.press("Escape"); await run(2);
+  await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 120, y, { steps: 4 }); await p.mouse.up(); const v = (await run(1.5)).view; assert.ok(Math.abs(v.az + 7) > 20, `turned ${v.az}`); assert.equal(await p.evaluate(() => document.querySelector("#sheet").classList.contains("show")), false);
+  await p.click("#resetView"); assert.ok(Math.abs((await run(3)).view.zoom - 1) < .02); assert.ok(await p.locator("#resetView").isHidden());
+}));
+test("3D: guiding plays the drive once, then shows the whole lot", () => page3({}, async (p, run) => {
+  await p.click("#pick"); let i = await run(1); assert.equal(i.route, "indoor2"); assert.ok(i.tour); i = await run(5); assert.ok(!i.tour); assert.equal(i.route, "indoor2");
+  await p.click("#endGuide"); assert.equal((await run(.2)).route, null);
+}));
+test("3D: stops drawing when nothing happens, and can be switched off", () => page3({}, async p => {
+  await p.evaluate(() => __lot3d.wake(100)); await p.waitForFunction(() => !__lot3d.running(), null, { timeout: 25000 });
+  await p.click("#bSet"); await p.click("#b3d"); assert.equal(await p.evaluate(() => document.querySelector("#stage").classList.contains("gl")), false); assert.ok(await p.locator("#rowIn .bay").first().isVisible());
+}));
+test("3D: falls back to the simple view when the graphics chip gives up", () => page3({}, async p => {
+  await p.evaluate(() => document.querySelector(".gl3").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext()); await p.waitForFunction(() => !document.querySelector("#stage").classList.contains("gl")); assert.equal(await p.locator(".gl3").count(), 0);
+  await put(p, "parking/indoor2", "1"); await text(p, "#free", "3");
+}));
+test("3D: reduced motion changes at once, without animation", async () => { const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  try { const p = await open(b, srv.url, { path: "/user/?gl", gl: 1, reduced: true }); await p.waitForFunction(() => window.__lot3d, null, { timeout: 30000 }); await put(p, "parking/indoor2", "1"); await p.click("#pick"); const i = await p.evaluate(() => { __lot3d.step(.1); return __lot3d.info(); }); assert.deepEqual(i.moving, []); assert.ok(i.cars[1] && !i.tour); assert.deepEqual(p.errors, []); } finally { await b.close(); } });

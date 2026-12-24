@@ -42,9 +42,11 @@ Two ESP32 boards (indoor and outdoor) push spot status to **Firebase Realtime Da
 </tr>
 </table>
 
-- **Live spot map**: an animated 2D / 3D view of indoor and outdoor spots with free, in-use, held and maintenance states
+<p align="center"><img src="docs/lot3d.gif" width="620" alt="3D lot: cars drive in and out, then a guided drive to spot I2"></p>
+
+- **Live 3D lot** (WebGL): cars drive in and out as the sensors change, the load plate sinks under the car, and drag or pinch turns the view. Free, in-use, held and maintenance spots differ in shape as well as color. Weak devices and reduced-data mode get a lighter view, and there is a flat view in the settings
 - **Status bar with one segment per spot**, so you can see where the free ones are at a glance
-- **Suggested spot**: one tap shows the best free spot and the route to it
+- **Suggested spot**: one tap picks the best free spot, plays the drive there from the driver's seat, then shows the route
 - **Navigation**: open the lot in Google Maps or Apple Maps
 - **10-minute hold**: reserve a spot while you drive in, with a reminder 2 minutes before it ends
 - **Find my car**: remember where you parked
@@ -125,6 +127,7 @@ The choice is saved per browser, and the AI assistant, voice input and spoken an
 | Front end | Plain HTML, CSS and JavaScript, no framework, no build step |
 | Data | Firebase Realtime Database (live listeners) |
 | Accounts | Firebase Authentication, email verification, App Check |
+| 3D | three.js (WebGL 2) |
 | AI | Gemini through Firebase AI Logic, with shared response cache |
 | Hosting | Firebase Hosting, auto-deployed by GitHub Actions |
 | Hardware | ESP32, light sensors, load cells |
@@ -143,6 +146,11 @@ The choice is saved per browser, and the AI assistant, voice input and spoken an
 ├── firebase.json       Hosting config
 └── .github/workflows/  Auto deploy
 ```
+
+## 3D lot
+
+`user/lot3d.js` draws the scene. It loads after the page is usable and stops drawing when nothing changes. `user/three.min.js` is [three.js](https://threejs.org) 0.180 (MIT), cut down to the parts used. To rebuild it: `npm i three@0.180 esbuild`, then
+`npx esbuild tests/three/entry.js --bundle --minify --format=esm --legal-comments=inline --target=es2020 --outfile=user/three.min.js`.
 
 ## Tests
 

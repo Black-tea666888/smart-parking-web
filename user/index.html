@@ -319,7 +319,7 @@
   body.show .cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,2.4vw,40px);align-items:stretch;flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
   body.show .colA{position:static}
   body.show .lot{border-radius:28px;padding:clamp(16px,2vw,28px)}
-  body.show .bay{height:clamp(140px,26.5vh,330px)}
+  body.show .bay{height:clamp(140px,25vh,330px)}
   body.show .car{width:clamp(50px,4.6vw,80px);height:clamp(88px,8.2vw,142px)}
   body.show .bay .pmark{font-size:clamp(42px,4vw,72px);line-height:clamp(88px,8.2vw,142px);height:clamp(88px,8.2vw,142px)}
   body.show .bay .lock{height:clamp(88px,8.2vw,142px)} body.show .bay .lock svg{width:32px;height:32px} body.show .bay .lock .num{font-size:24px}
@@ -405,6 +405,11 @@
   body.show .lot.d3 .g3 .pillar{height:200px;width:80px;margin-left:-40px;background:linear-gradient(rgba(245,183,0,.8),rgba(245,183,0,.3) 55%,rgba(245,183,0,0))} body.show .lot.d3 .g3 .pin{transform:translateZ(185px)} body.show .lot.d3 .g3 .pin b{font-size:32px;padding:10px 16px 8px}
   /* 視角操作 */
   .stage{position:relative;touch-action:pan-y}
+  /* WebGL 立體場景：蓋在 CSS 版上面；CSS 版變透明但留著，鍵盤和報讀器照樣能用 */
+  .gl3{position:absolute;inset:-4px -16px -8px;width:calc(100% + 32px);height:calc(100% + 12px);-webkit-mask:linear-gradient(transparent,#000 22px calc(100% - 22px),transparent),linear-gradient(90deg,transparent,#000 30px calc(100% - 30px),transparent);-webkit-mask-composite:source-in;mask:linear-gradient(transparent,#000 22px calc(100% - 22px),transparent),linear-gradient(90deg,transparent,#000 30px calc(100% - 30px),transparent);mask-composite:intersect;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity .5s;outline:0}
+  .gl3:active{cursor:grabbing} .stage:not(.gl) .gl3{visibility:hidden;pointer-events:none}
+  .stage.gl .gl3{opacity:1} .stage.gl .lot{opacity:0;pointer-events:none;transition:opacity .35s} .stage.gl .lot *,.stage.gl .lot{animation:none!important}
+  .stage .resetview{z-index:3}
   .stage.grab3{cursor:grab} .stage.grabbing{cursor:grabbing}
   .resetview{position:absolute;right:10px;top:-2px;z-index:4;font-size:12px;font-weight:700;background:var(--surface);color:var(--text);border:1px solid var(--hair);border-radius:20px;padding:5px 10px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
   /* 導引中：結束按鈕 */
@@ -905,6 +910,7 @@ function render(){
   S.lastTop = tk;
 
   if (S.open) fillSheet();
+  feed3d();
   if (S.route) requestAnimationFrame(drawRoute);
   if (S.guide && ["off", "held"].includes(status(S.guide))) setTimeout(reroute, 0);
 }
@@ -1035,8 +1041,8 @@ function fillSheet(){
 const setBehind = v => { document.querySelector("main").inert = v; document.querySelector(".dock").inert = v; };
 let sheetFrom = null;
 const BACK = window.SP_BACK || Object.assign(() => {}, { hold() {} });   // 手機返回鍵先關小視窗（i18n.js）；拿到舊快取時照常運作
-function openSheet(k){ if (!k) return; const f = document.activeElement; sheetFrom = f && f.closest("#list") ? "#list" : ".lot"; S.open = k; BACK.hold(); setBehind(true); fillSheet(); $("sheet").style.transform = ""; $("sheet").classList.add("show"); $("scrim").classList.add("show"); $("sPark").focus({preventScroll:true}); if (navigator.vibrate) navigator.vibrate(8); }
-function closeSheet(){ if (!S.open) return; const b = document.querySelector(`${sheetFrom} [data-k="${S.open}"]`); setBehind(false); if (b) b.focus({preventScroll:true}); S.open = null; $("sheet").classList.remove("show"); $("scrim").classList.remove("show"); }
+function openSheet(k){ if (!k) return; const f = document.activeElement; sheetFrom = f && f.closest("#list") ? "#list" : ".lot"; S.open = k; if (G3) G3.aim(k); BACK.hold(); setBehind(true); fillSheet(); $("sheet").style.transform = ""; $("sheet").classList.add("show"); $("scrim").classList.add("show"); $("sPark").focus({preventScroll:true}); if (navigator.vibrate) navigator.vibrate(8); }
+function closeSheet(){ if (!S.open) return; const b = document.querySelector(`${sheetFrom} [data-k="${S.open}"]`); setBehind(false); if (b) b.focus({preventScroll:true}); S.open = null; if (G3) G3.aim(null); $("sheet").classList.remove("show"); $("scrim").classList.remove("show"); }
 
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-k]");
@@ -1071,7 +1077,24 @@ $("sHold").onclick = () => {
 function cancelHold(k){ S.holdCancelled = true; S.writeHold(k, null).then(ok => { if (ok === false) S.holdCancelled = false; }); toast("已取消保留"); }
 $("holdCancel").onclick = () => { const k = myHold(); if (k && S.writeHold) cancelHold(k); };
 // 2D／3D 切換（預設 3D，記住選擇）
-const set3d = on => { $("lot").classList.toggle("d3", on); $("b3dV").textContent = on ? "立體" : "平面"; store.set("sp_flat", on ? null : 1); if (S.route) requestAnimationFrame(drawRoute); };
+// 真正的 3D 場景（WebGL）：有空時才下載，載不到、太慢或裝置不支援就維持 CSS 版
+let G3 = null, G3tried = false;
+const feed3d = () => { if (G3) G3.update({ spots: KEYS.map(k => ({ k, s: status(k), mine: !!S.mine && S.mine.key === k })), route: S.route,
+  pin: S.route ? label(S.route) + (S.mine && S.mine.key === S.route ? (window.SP_LANG === "en" ? " your car" : " 你的車") : "") : "", night: $("lot").classList.contains("night") }); };
+function show3d(){
+  const on = $("lot").classList.contains("d3"); $("stage").classList.toggle("gl", !!G3 && on); if (G3) G3.canvas.hidden = !on;
+  if (!on || G3 || G3tried || (navigator.connection && navigator.connection.saveData)) { if (G3 && on) { feed3d(); G3.wake(); } return; }
+  G3tried = true;
+  const go = () => import("./lot3d.js").then(m => {
+    G3 = m.createLot($("stage"), { keys: KEYS, label, tr: s => window.SP_TR ? SP_TR(s) : s, show: SHOW, force: Q.has("gl"),
+      onPick: k => { openSheet(k); }, onView: v => { $("resetView").hidden = !v; }, onFail: () => { G3 = null; $("stage").classList.remove("gl"); $("resetView").hidden = true; } });
+    if (G3) { if (Q.has("gl")) window.__lot3d = G3; feed3d(); show3d(); }
+  }).catch(e => { G3 = null; console.info("3D", e); });
+  (window.requestIdleCallback || (f => setTimeout(f, 300)))(go, { timeout: 1500 });
+}
+$("lot").addEventListener("focusin", e => { const b = e.target.closest("[data-k]"); if (G3 && b && b.matches(":focus-visible")) G3.hover(b.dataset.k); });
+$("lot").addEventListener("focusout", () => { if (G3) G3.hover(null); });
+const set3d = on => { $("lot").classList.toggle("d3", on); $("b3dV").textContent = on ? "立體" : "平面"; store.set("sp_flat", on ? null : 1); show3d(); if (S.route) requestAnimationFrame(drawRoute); };
 set3d(!store.get("sp_flat"));
 $("b3d").onclick = () => set3d(!$("lot").classList.contains("d3"));
 $("endGuide").onclick = endRoute;
@@ -1088,7 +1111,7 @@ document.addEventListener("pointerdown", e => { if (!e.target.closest(".setwrap"
 // 互動式新手導覽
 const COACH = [
   [() => $("lot"), "看燈號就知道", "● 綠色圓燈＝空位　■ 紅色方燈＝有車　◆ 黃色＝有人保留。畫面跟著感測器即時更新。"],
-  [() => document.querySelector(".bay.free") || $("lot"), "點任何一格", "看狀態、畫路線，空位還能保留 10 分鐘。"],
+  [() => { const b = document.querySelector(".bay.free"); return b && $("stage").classList.contains("gl") ? { getBoundingClientRect: () => G3.rect(b.dataset.k), scrollIntoView: o => b.scrollIntoView(o) } : b || $("lot"); }, "點任何一格", "看狀態、畫路線，空位還能保留 10 分鐘。"],
   [() => $("pick"), "懶得挑？按這裡", "直接帶你到建議車位，停進去會自動結束導引並記住位置。"],
   [() => $("bSet"), "設定在這裡", "可以換成平面畫面、深色外觀，或把文字放大。"],
   [() => document.querySelector(".dock .in"), "提醒、找車、分享", "開啟空位提醒，有車位空出來就通知你；停好後一鍵找回你的車。"]
@@ -1120,7 +1143,7 @@ let mode = Q.has("night") ? "night" : Q.has("day") ? "day" : (store.get("sp_mode
 function scene(){
   const h = new Date().getHours(), night = mode === "night" || (mode === "auto" && (h >= 18 || h < 6));
   $("lot").classList.toggle("night", night); $("lot").classList.toggle("day", !night);
-  $("sky").textContent = night ? "・夜間" : "・白天";
+  $("sky").textContent = night ? "・夜間" : "・白天"; feed3d();
   const root = document.documentElement;
   if (mode === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode === "night" ? "dark" : "light");
   const tc = document.querySelector('meta[name="theme-color"]');
@@ -1149,9 +1172,9 @@ $("bSound").onclick = () => { unlockAudio(); S.sound = !S.sound; $("bSound").set
   let base = null, moved = false, eat = false;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const apply = () => { lot.style.setProperty("--rx", V.rx + "deg"); lot.style.setProperty("--rz", V.rz + "deg"); lot.style.setProperty("--sc", V.sc);
-    $("resetView").hidden = !(lot.classList.contains("d3") && (Math.abs(V.rz) > 1 || Math.abs(V.rx - 32) > 1 || Math.abs(V.sc - 1) > .02)); };
+    if (!st.classList.contains("gl")) $("resetView").hidden = !(lot.classList.contains("d3") && (Math.abs(V.rz) > 1 || Math.abs(V.rx - 32) > 1 || Math.abs(V.sc - 1) > .02)); };
   const snap = () => { const a = [...P.values()]; base = {...V, a:a.map(p => ({...p})), d: a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0, ang: a.length > 1 ? Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x) : 0}; };
-  st.addEventListener("pointerdown", e => { if (!lot.classList.contains("d3")) return; P.set(e.pointerId, {x:e.clientX, y:e.clientY, t:e.pointerType}); moved = false; snap(); st.classList.add("grabbing"); });
+  st.addEventListener("pointerdown", e => { if (!lot.classList.contains("d3") || st.classList.contains("gl")) return; P.set(e.pointerId, {x:e.clientX, y:e.clientY, t:e.pointerType}); moved = false; snap(); st.classList.add("grabbing"); });
   st.addEventListener("pointermove", e => {
     if (!P.has(e.pointerId) || !base) return; P.set(e.pointerId, {x:e.clientX, y:e.clientY, t:e.pointerType});
     const a = [...P.values()];
@@ -1169,8 +1192,8 @@ $("bSound").onclick = () => { unlockAudio(); S.sound = !S.sound; $("bSound").set
   const up = e => { P.delete(e.pointerId); if (moved) eat = true; if (P.size) snap(); else { base = null; st.classList.remove("grabbing"); } };
   st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
   st.addEventListener("click", e => { if (eat) { e.stopPropagation(); e.preventDefault(); eat = false; } }, true);
-  st.addEventListener("wheel", e => { if (!e.ctrlKey || !lot.classList.contains("d3")) return; e.preventDefault(); V.sc = clamp(V.sc * (1 - e.deltaY * .01), .7, 1.5); lot.classList.add("touched"); apply(); }, {passive:false});
-  $("resetView").onclick = () => { Object.assign(V, {rx:32, rz:0, sc:1}); lot.classList.remove("touched"); apply(); };
+  st.addEventListener("wheel", e => { if (!e.ctrlKey || !lot.classList.contains("d3") || st.classList.contains("gl")) return; e.preventDefault(); V.sc = clamp(V.sc * (1 - e.deltaY * .01), .7, 1.5); lot.classList.add("touched"); apply(); }, {passive:false});
+  $("resetView").onclick = () => { if (G3 && st.classList.contains("gl")) return G3.reset(); Object.assign(V, {rx:32, rz:0, sc:1}); lot.classList.remove("touched"); apply(); };
   const sync = () => { st.classList.toggle("grab3", lot.classList.contains("d3")); apply(); };
   new MutationObserver(sync).observe(lot, {attributes:true, attributeFilter:["class"]}); sync();
 })();
