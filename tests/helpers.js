@@ -29,7 +29,7 @@ const seed = () => ({
 
 // opts: path, lang, size, storage (localStorage), init (values put on window), blockSdk
 async function open(browser, base, o = {}) {
-  const ctx = await browser.newContext({ viewport: o.size || { width: 1280, height: 800 }, hasTouch: !!o.touch, serviceWorkers: "block", timezoneId: "Asia/Taipei", locale: "zh-TW" });
+  const ctx = await browser.newContext({ viewport: o.size || { width: 1280, height: 800 }, hasTouch: !!o.touch, serviceWorkers: "block", timezoneId: "Asia/Taipei", locale: "zh-TW", reducedMotion: o.reduced ? "reduce" : null });
   const page = await ctx.newPage(); page.errors = [];
   page.on("pageerror", e => page.errors.push(String(e)));
   const sdk = { blocked: !!o.blockSdk };
@@ -37,6 +37,7 @@ async function open(browser, base, o = {}) {
     if (!/gstatic\.com\/firebasejs/.test(r.request().url()) || sdk.blocked) return r.abort();
     return r.fulfill({ contentType: "application/javascript", headers: { "access-control-allow-origin": "*" }, body: `export * from "${base}/tests/fake-firebase.js";` });
   });
+  if (!o.gl) await ctx.route(base + "/user/lot3d.js", r => r.abort());   // 3D 場景另外測；其他測試走 CSS 版，也等於測了載不到時的退路
   await ctx.route(base + "/tests/fake-firebase.js", async r => { const x = await r.fetch(); await r.fulfill({ response: x, headers: { ...x.headers(), "access-control-allow-origin": "*" } }); });
   await page.addInitScript(({ storage, init, seed, lang }) => {
     try { if (!sessionStorage.__set) { sessionStorage.__set = 1; localStorage.setItem("sp_intro", "1"); if (lang) localStorage.setItem("sp-lang", lang); for (const k in storage) localStorage.setItem(k, storage[k]); } } catch {}

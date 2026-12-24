@@ -1,0 +1,275 @@
+// 立體停車場（WebGL）。index.html 先畫 CSS 版，這裡載入成功後才接手；不支援的裝置就一直用 CSS 版。
+// three.min.js 是 three 0.180（MIT）只留下用到的部分，用 esbuild 打包：見 README「立體停車場」。
+import * as T from "./three.min.js";
+
+const COL = { free: 0x35e8c6, taken: 0xff5b5b, held: 0xf5b700, myheld: 0xf5b700, off: 0x8d99a6, wait: 0x4b5866 };
+const CAR = [0xdfe5ea, 0x2f3d49, 0x8fa0b0, 0x1f5f8f, 0xf1f3f5, 0x4d6070, 0xb23a3a, 0x27405a];
+const PITCH = 2.7, ROW = 5.9, R = 2.6, FAR = 13;      // 公尺：車位間距、車位中心離車道、轉彎半徑、車子從多遠開進來
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const FONT = '"Inter","Noto Sans TC",system-ui,-apple-system,"PingFang TC",sans-serif';
+
+export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onFail, show = false, force = false }) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvas = document.createElement("canvas"); canvas.className = "gl3"; canvas.setAttribute("aria-hidden", "true");
+  // 只有軟體模擬、沒有顯示晶片的裝置會很卡，直接不用
+  const ctx = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power", failIfMajorPerformanceCaveat: !force });
+  if (!ctx) return null;
+  const gl = new T.WebGLRenderer({ canvas, context: ctx, alpha: true, antialias: true });
+  gl.setClearColor(0, 0); gl.toneMapping = T.ACESFilmicToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .5, 200);
+  { const pm = new T.PMREMGenerator(gl); scene.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; pm.dispose(); }
+
+  // ── 小工具 ──
+  const box = (w, h, d, x, y, z) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
+  const std = (color, rough = .7, metal = 0, more = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...more });
+  const glow = (color, opacity = 1, map = null, more = {}) => new T.MeshBasicMaterial({ color, map, opacity, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, ...more });
+  const add = (geo, mat, x = 0, y = 0, z = 0, to = scene, cast = false, recv = false) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = recv; to.add(m); return m; };
+  const paint = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const fade = paint(4, 128, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, "rgba(255,255,255,0)"); a.addColorStop(1, "#fff"); g.fillStyle = a; g.fillRect(0, 0, w, h); });
+  const soft = paint(128, 128, (g, w) => { const a = g.createRadialGradient(64, 64, 0, 64, 64, 64); a.addColorStop(0, "#fff"); a.addColorStop(.4, "rgba(255,255,255,.35)"); a.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = a; g.fillRect(0, 0, w, w); });
+  const tag = (text, bg, fg, px = 64) => { let W = 0; const t = paint(8, 8, () => {}), c = t.image, g = c.getContext("2d");
+    g.font = `700 ${px}px ${FONT}`; W = Math.ceil(g.measureText(text).width) + px; c.width = W; c.height = Math.round(px * 1.9);
+    g.font = `700 ${px}px ${FONT}`; g.fillStyle = bg; const H = px * 1.6; g.beginPath(); g.roundRect(0, 0, W, H, px * .42); g.fill(); g.beginPath(); g.moveTo(W / 2 - px * .28, H - 1); g.lineTo(W / 2 + px * .28, H - 1); g.lineTo(W / 2, c.height); g.fill();
+    g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, W / 2, H / 2 + px * .04);
+    const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true, toneMapped: false })); s.center.set(.5, 0); s.scale.set(W / c.height, 1, 1).multiplyScalar(1.5); s.renderOrder = 20; return s; };
+  const bx = i => (i % 4 - 1.5) * PITCH, side = i => i < 4 ? 1 : -1;    // side：1＝室內（後排），-1＝室外（前排）
+
+  // ── 地面 ──
+  const W = 12.8, Z0 = -9.2, Z1 = 11.2, D = Z1 - Z0, PX = 100;
+  const floor = paint(W * PX, D * PX, (g, w, h) => {
+    const X = x => (x + W / 2) * PX, Y = z => (z - Z0) * PX;
+    g.fillStyle = "#10171e"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${i % 2 ? "255,255,255" : "0,0,0"},${.03 + (i % 7) * .006})`; g.fillRect((i * 7919) % w, (i * 104729) % h, 2, 2); }
+    g.fillStyle = "#0b1116"; g.fillRect(0, Y(-1.95), w, 3.9 * PX);
+    g.strokeStyle = "rgba(245,183,0,.85)"; g.lineWidth = 8;
+    for (const s of [-1, 1]) for (let i = 0; i <= 4; i++) { const x = X((i - 2) * PITCH); g.beginPath(); g.moveTo(x, Y(s * 3.2)); g.lineTo(x, Y(s * 8.6)); g.stroke(); }
+    g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 7; g.setLineDash([70, 60]); g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(w, Y(0)); g.stroke(); g.setLineDash([]);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.font = `800 84px ${FONT}`; g.fillStyle = "#fff";
+    keys.forEach((k, i) => g.fillText(label(k), X(bx(i)), Y(-side(i) * 2.45)));
+    g.fillStyle = "#1d3a30"; g.fillRect(0, Y(9), w, h - Y(9));
+    g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(0, Y(9) - 5, w, 10);
+  });
+  const slab = add(new T.RoundedBoxGeometry(W + .3, .7, D + .3, 4, .28), std(0x10161d, .35, .6), 0, -.38, (Z0 + Z1) / 2);
+  const top = add(new T.PlaneGeometry(W, D), std(0xffffff, .82, .05, { map: floor }), 0, 0, (Z0 + Z1) / 2, scene, false, true); top.rotation.x = -Math.PI / 2;
+  const road = paint(128, 8, (g, w, h) => { const a = g.createLinearGradient(0, 0, w, 0); a.addColorStop(0, "rgba(20,27,35,0)"); a.addColorStop(.75, "rgba(20,27,35,.9)"); a.addColorStop(1, "rgba(20,27,35,.95)"); g.fillStyle = a; g.fillRect(0, 0, w, h); });
+  for (const s of [-1, 1]) { const m = add(new T.PlaneGeometry(6, 4.4), new T.MeshBasicMaterial({ map: road, transparent: true, depthWrite: false }), s * (W / 2 + 3.1), -.03, 0); m.rotation.set(-Math.PI / 2, 0, s < 0 ? 0 : Math.PI); }
+  const under = add(new T.PlaneGeometry(W * 1.5, D * 1.28), new T.MeshBasicMaterial({ map: soft, color: 0x05080c, transparent: true, opacity: .55, depthWrite: false }), 0, -.9, 1.6); under.rotation.x = -Math.PI / 2; under.renderOrder = -1;
+
+  // 邊緣一圈光，晚上看得出輪廓
+  const rimM = glow(0x35e8c6, .8), rx = W / 2 + .17, rz0 = Z0 - .17, rz1 = Z1 + .17;
+  add(T.mergeGeometries([box(.05, .07, D + .1, -rx, -.32, (Z0 + Z1) / 2), box(.05, .07, D + .1, rx, -.32, (Z0 + Z1) / 2), box(W + .1, .07, .05, 0, -.32, rz0), box(W + .1, .07, .05, 0, -.32, rz1)]), rimM);
+
+  // ── 雨棚、閘門、樹、燈 ──
+  const steel = std(0xaab6c2, .3, .85), lamp = glow(0xffe2a0, 1, null, { blending: 1 }), frame = [];
+  for (const x of [-5.6, 5.6]) for (const z of [-8.9, -3.35]) frame.push(box(.14, 3.1, .14, x, 1.55, z));
+  for (const z of [-8.9, -3.35]) frame.push(box(11.4, .14, .18, 0, 3.1, z));
+  for (const x of [-5.6, -2.8, 0, 2.8, 5.6]) frame.push(box(.1, .1, 5.6, x, 3.12, -6.12));
+  add(T.mergeGeometries(frame), steel, 0, 0, 0, scene, true);
+  const roof = add(new T.BoxGeometry(11.3, .05, 5.5), std(0x9fd8ff, .08, .1, { transparent: true, opacity: .13, depthWrite: false }), 0, 3.2, -6.12);
+  add(new T.BoxGeometry(11.2, .05, .05), lamp, 0, 3.0, -3.3);
+  const sign = (text, w, x, y, z) => { const t = paint(256, 80, (g, a, b) => { g.fillStyle = "#0f161d"; g.beginPath(); g.roundRect(0, 0, a, b, 18); g.fill(); g.font = `700 44px ${FONT}`; let px = 44; while (g.measureText(text).width > a - 24) g.font = `700 ${--px}px ${FONT}`; g.fillStyle = "#ffd34d"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, a / 2, b / 2 + 2); });
+    return add(new T.PlaneGeometry(w, w * 80 / 256), new T.MeshBasicMaterial({ map: t, transparent: true, side: T.DoubleSide, toneMapped: false }), x, y, z); };
+  sign(tr("雨棚"), 2.6, 0, 3.62, -8.8);
+  const stripe = paint(256, 16, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#f4f6f8" : "#e0483f"; g.fillRect(i * w / 8, 0, w / 8, h); } });
+  const gates = [-1, 1].map(s => { const g = new T.Group(); g.position.set(s * 6.05, 0, s < 0 ? 2.05 : -2.05); scene.add(g);
+    add(new T.RoundedBoxGeometry(.42, 1.15, .42, 2, .08), std(0xf5b700, .4, .2), 0, .57, 0, g, true);
+    const arm = new T.Group(); arm.position.y = .95; g.add(arm); add(new T.BoxGeometry(3.9, .1, .1), new T.MeshStandardMaterial({ map: stripe, roughness: .5 }), 1.95, 0, 0, arm, true);
+    arm.rotation.y = s < 0 ? Math.PI / 2 : -Math.PI / 2; return { arm, open: 0, want: 0 }; });
+  sign(tr("入口"), 1.9, -5.75, 1.75, 2.3);
+  const leaf = [0x1f7a52, 0x17633f, 0x2f9164].map(c => std(c, .9, 0, { flatShading: true })), trunk = std(0x6b4b34, .9);
+  [[-5.4, 1.05], [-3.5, .8], [-.7, 1], [1.1, .75], [3.4, .95], [5.4, .8]].forEach(([x, s], i) => { add(new T.CylinderGeometry(.09, .13, .8, 6), trunk, x, .4, 10.1, scene, true); const m = add(new T.IcosahedronGeometry(.8 * s, 1), leaf[i % 3], x, 1.2 * s + .25, 10.1, scene, true); m.rotation.set(i, i * 2, 0); });
+  const pools = []; [-2.1, 2.25].forEach(x => { add(new T.CylinderGeometry(.045, .06, 2.4, 8), steel, x, 1.2, 9.6, scene, true); add(new T.SphereGeometry(.17, 16, 12), lamp, x, 2.45, 9.6);
+    const p = add(new T.PlaneGeometry(6, 6), glow(0xffd98a, .3, soft), x, .03, 8.6); p.rotation.x = -Math.PI / 2; pools.push(p); });
+  const inside = add(new T.PlaneGeometry(14, 8), glow(0xffe2b0, .25, soft), 0, .03, -6); inside.rotation.x = -Math.PI / 2; pools.push(inside);
+
+  const hemi = new T.HemisphereLight(0xdcebff, 0x1a222b, 1), sun = new T.DirectionalLight(0xfff1dc, 3);
+  sun.position.set(-9, 17, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 13, bottom: -13, near: 2, far: 45 }); scene.add(hemi, sun);
+
+  // ── 車：側面輪廓擠出，八台共用外形 ──
+  const prof = (pts, w, bevel, arch) => { const s = new T.Shape(); s.moveTo(...pts[0]); pts.slice(1).forEach(p => s.lineTo(...p));
+    if (arch) for (const x of [1.36, -1.36]) { s.lineTo(x + .43, .34); s.absarc(x, .34, .43, 0, Math.PI, false); }
+    const g = new T.ExtrudeGeometry(s, { depth: w - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 14, bevelOffset: -bevel }); g.translate(0, 0, -(w - bevel * 2) / 2); return g; };
+  const G = { body: prof([[-2.12, .34], [-2.2, .62], [-2.14, .9], [-1.7, .98], [.95, .96], [1.75, .84], [2.14, .68], [2.2, .5], [2.14, .34]], 1.84, .13, true),
+    glass: prof([[-1.85, .9], [-1.2, 1.4], [-.95, 1.45], [.05, 1.45], [.3, 1.4], [1.05, .9]], 1.5, .09), roof: prof([[-1.22, 1.4], [-.98, 1.49], [.08, 1.49], [.3, 1.4]], 1.4, .04),
+    wheels: T.mergeGeometries([1.36, -1.36].flatMap(x => [.8, -.8].map(z => { const g = new T.CylinderGeometry(.35, .35, .24, 20); g.rotateX(Math.PI / 2); g.translate(x, .35, z); return g; }))),
+    hubs: T.mergeGeometries([1.36, -1.36].flatMap(x => [.925, -.925].map(z => { const g = new T.CylinderGeometry(.2, .2, .02, 12); g.rotateX(Math.PI / 2); g.translate(x, .35, z); return g; }))),
+    head: T.mergeGeometries([.6, -.6].map(z => box(.1, .11, .42, 2.13, .68, z))), tail: T.mergeGeometries([.6, -.6].map(z => box(.08, .1, .46, -2.15, .8, z))) };
+  const M = { glass: std(0x0b1118, .08, .6), tyre: std(0x0c0f12, .9), hub: std(0xc4ccd4, .25, .9), head: new T.MeshBasicMaterial({ color: 0xfff3cf, toneMapped: false }) };
+  const makeCar = color => { const g = new T.Group(), body = std(color, .28, .45, { envMapIntensity: 1.25 }), tail = new T.MeshBasicMaterial({ color: 0x8a1c1c, toneMapped: false });
+    add(G.body, body, 0, 0, 0, g, true); add(G.glass, M.glass, 0, 0, 0, g, true); add(G.roof, body, 0, 0, 0, g); add(G.wheels, M.tyre, 0, 0, 0, g); add(G.hubs, M.hub, 0, 0, 0, g); add(G.head, M.head, 0, 0, 0, g); add(G.tail, tail, 0, 0, 0, g);
+    const beam = add(new T.PlaneGeometry(6, 3.4), glow(0xffeeb8, 0, soft), 4.4, .05, 0, g); beam.rotation.x = -Math.PI / 2; g.userData = { tail: tail.color, beam: beam.material }; return g; };
+
+  // 進場路線：沿車道直走 → 轉彎 → 開進車位。s 是走了幾公尺
+  const pathOf = i => { const x = bx(i), sg = side(i), a = x - R + FAR, b = R * Math.PI / 2, c = ROW - R; return { tangent: a, end: a + b + c, x, sg }; };
+  const PATH = keys.map((_, i) => pathOf(i));
+  const pose = (P, s) => { if (s <= P.tangent) return { x: s - FAR, z: 0, a: 0 }; const f = (s - P.tangent) / R;
+    if (f < Math.PI / 2) return { x: P.x - R + R * Math.sin(f), z: -P.sg * R * (1 - Math.cos(f)), a: P.sg * f };
+    return { x: P.x, z: -P.sg * (R + s - P.tangent - R * Math.PI / 2), a: P.sg * Math.PI / 2 }; };
+  const place = (o, p) => { o.position.x = p.x; o.position.z = p.z; o.rotation.y = p.a; };
+
+  // ── 車位 ──
+  const plateTex = paint(256, 512, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, "rgba(255,255,255,.04)"); a.addColorStop(1, "rgba(255,255,255,.6)"); g.fillStyle = a; g.beginPath(); g.roundRect(8, 8, w - 16, h - 16, 26); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 9; g.stroke(); });
+  const pTex = paint(256, 256, (g) => { g.font = `800 210px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText("P", 128, 138); });
+  const plateG = new T.RoundedBoxGeometry(2.3, .12, 4.9, 2, .05), plateM = std(0x27323d, .45, .55), faceG = new T.PlaneGeometry(2.3, 4.9), hitG = new T.BoxGeometry(PITCH, 1.7, 5.6), ringG = new T.RingGeometry(.86, 1, 48);
+  const MARK = { free: new T.SphereGeometry(.24, 20, 14), taken: new T.BoxGeometry(.38, .38, .38), held: new T.OctahedronGeometry(.34), off: new T.TorusGeometry(.2, .07, 10, 24) };
+  const at3 = [[-.8, 1.7], [.8, 1.7], [0, .5]], turn = (x, z, r1, r2, h, y) => { const g = new T.CylinderGeometry(r1, r2, h, 18); g.translate(x, y, z); return g; };
+  const coneG = T.mergeGeometries(at3.flatMap(([x, z]) => [turn(x, z, .04, .1, .3, .82), turn(x, z, .15, .22, .3, .32)])), bandG = T.mergeGeometries(at3.flatMap(([x, z]) => [turn(x, z, .1, .15, .2, .57)])), footG = T.mergeGeometries(at3.map(([x, z]) => box(.55, .05, .55, x, .15, z)));
+  const bays = keys.map((k, i) => { const g = new T.Group(), sg = side(i); g.position.set(bx(i), 0, -sg * ROW); g.rotation.y = sg > 0 ? 0 : Math.PI; scene.add(g);      // 每格都是車道在 +z
+    const plate = add(plateG, plateM, 0, .06, 0, g, false, true), face = add(faceG, glow(COL.wait, .5, plateTex), 0, .125, 0, g); face.rotation.x = -Math.PI / 2;
+    const p = add(new T.PlaneGeometry(1.5, 1.5), glow(COL.free, 0, pTex), 0, .14, -.2, g); p.rotation.x = -Math.PI / 2; p.rotation.z = sg > 0 ? 0 : Math.PI;
+    const wall = add(new T.PlaneGeometry(2.3, 1.5), glow(COL.free, 0, fade, { side: T.DoubleSide }), 0, .87, 2.4, g); wall.scale.y = -1; wall.rotation.x = Math.PI;
+    const halo = add(new T.PlaneGeometry(1.7, 1.7), glow(COL.wait, .5, soft), 0, .16, 2.55, g); halo.rotation.x = -Math.PI / 2;
+    const mark = add(MARK.free, new T.MeshBasicMaterial({ color: COL.wait, toneMapped: false }), 0, .4, 2.55, g);
+    const cones = new T.Group(); g.add(cones); add(coneG, std(0xff6a1f, .55), 0, 0, 0, cones, true); add(bandG, std(0xffffff, .5), 0, 0, 0, cones); add(footG, std(0x171c21, .8), 0, 0, 0, cones); cones.visible = false;
+    const ring = add(ringG, glow(0xffffff, 0, null, { side: T.DoubleSide }), 0, .2, 0, g); ring.rotation.x = -Math.PI / 2;
+    const hit = add(hitG, new T.MeshBasicMaterial({ visible: false }), 0, .85, .2, g); hit.userData.i = i;
+    return { k, i, g, plate, face, p, wall, halo, mark, cones, ring, hit, s: null, color: new T.Color(COL.wait), want: new T.Color(COL.wait), car: null, sink: 0, vel: 0, hover: 0, anim: null, ringT: -1 }; });
+
+  // 壓上感測板 → 一串光點往上飛（把重量資料送上雲端）
+  const UP = 22, upG = new T.BufferGeometry(); upG.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(UP * 3), 3));
+  const up = new T.Points(upG, new T.PointsMaterial({ map: soft, color: 0x7ff5df, size: .5, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); up.frustumCulled = false; scene.add(up); let upAt = null;
+  const uplink = b => { upAt = { b, t: 0 }; b.ringT = 0; };
+
+  // ── 導引路線 ──
+  const chev = paint(64, 64, g => { g.strokeStyle = "#fff"; g.lineWidth = 13; g.lineJoin = "round"; g.beginPath(); g.moveTo(20, 6); g.lineTo(44, 32); g.lineTo(20, 58); g.stroke(); }); chev.wrapS = T.RepeatWrapping;
+  const rt = new T.Group(); rt.visible = false; scene.add(rt);
+  const ribbon = add(new T.BufferGeometry(), glow(0xffc21a, 1, chev, { side: T.DoubleSide }), 0, .17, 0, rt), bed = add(ribbon.geometry, glow(0xf5b700, .22, null, { side: T.DoubleSide }), 0, .16, 0, rt);
+  const pillar = add(new T.CylinderGeometry(.95, .95, 5, 32, 1, true), glow(0xf5b700, .5, fade, { side: T.DoubleSide }), 0, 2.6, 0, rt); pillar.scale.y = -1;
+  const ghost = makeCar(0xf5b700); ghost.traverse(o => { if (o.isMesh) { o.castShadow = false; if (o.material.blending !== T.AdditiveBlending) o.material = glow(0xffb52e, .15); } }); rt.add(ghost);
+  let route = null, pin = null, mineTag = null;
+  const strip = P => { const n = 60, s0 = FAR - 6.2, pos = [], uv = [], idx = []; for (let j = 0; j <= n; j++) { const s = s0 + (P.end - .4 - s0) * j / n, p = pose(P, s), nx = Math.sin(p.a) * .42, nz = Math.cos(p.a) * .42; pos.push(p.x - nx, 0, p.z - nz, p.x + nx, 0, p.z + nz); uv.push(s * .8, 0, s * .8, 1); if (j < n) { const a = j * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
+  const drop = s => { if (s) { scene.remove(s); s.material.map.dispose(); s.material.dispose(); } };
+  function setRoute(k, text) {
+    if ((route && route.k) === k && (!k || route.text === text)) return;
+    const fresh = !route || route.k !== k; drop(pin); pin = null; rt.visible = !!k;
+    if (!k) { route = null; tour = null; aim(null); return wake(); }
+    const i = keys.indexOf(k), P = PATH[i]; route = { k, i, P, text, t: fresh ? 0 : route.t };
+    ribbon.geometry.dispose(); ribbon.geometry = bed.geometry = strip(P); pillar.position.set(P.x, 2.6, -P.sg * ROW);
+    pin = tag(text, "#F5B700", "#1F2933"); pin.position.set(P.x, 3.6, -P.sg * ROW); scene.add(pin);
+    if (fresh) { if (still) aim(k); else tour = { P, t: 0 }; }
+    wake();
+  }
+
+  // ── 鏡頭：拖曳轉動、雙指或 Ctrl＋滾輪縮放，放手後順順停下 ──
+  const HOME = { az: 0, el: 52, zoom: 1 }, V = { az: 0, el: 52, zoom: 1, x: 0, z: 0 }, want = { ...V }; let dist = 40, tour = null, hoverX = 0, hoverY = 0, user = false;
+  const cv = new T.Vector3(), dirOf = (az, el, o = new T.Vector3()) => o.set(Math.sin(az * Math.PI / 180) * Math.cos(el * Math.PI / 180), Math.sin(el * Math.PI / 180), Math.cos(az * Math.PI / 180) * Math.cos(el * Math.PI / 180));
+  const MID = new T.Vector3(0, .3, .8), corners = []; for (const x of [-6.1, 6.1]) for (const [y, z] of [[0, -8.9], [3.3, -8.9], [0, 10.9], [1.6, 10.4]]) corners.push(new T.Vector3(x, y, z));
+  function fit() {      // 整個停車場剛好放進畫面，並放在正中間
+    const d = dirOf(HOME.az, HOME.el); let lo = 10, hi = 160; MID.set(0, .3, .8);
+    for (let n = 0; n < 48; n++) { const m = (lo + hi) / 2; cam.position.copy(MID).addScaledVector(d, m); cam.lookAt(MID); cam.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; corners.forEach(c => { cv.copy(c).project(cam); x0 = Math.min(x0, cv.x); x1 = Math.max(x1, cv.x); y0 = Math.min(y0, cv.y); y1 = Math.max(y1, cv.y); });
+      if (n < 26) { if (x1 - x0 < 1.9 && y1 - y0 < 1.86) hi = m; else lo = m; }
+      const a = HOME.az * Math.PI / 180, r = (x0 + x1) / 2 * m * .1 * cam.aspect, u = (y0 + y1) / 2 * m * .12; MID.x += r * Math.cos(a) - u * Math.sin(a); MID.z -= r * Math.sin(a) + u * Math.cos(a); }
+    dist = hi;
+  }
+  function aim(k) { if (!k) { want.x = want.z = 0; if (!user) Object.assign(want, HOME); } else { const i = keys.indexOf(k); want.x = bx(i) * .5; want.z = -side(i) * ROW * .45; if (!user) want.zoom = .8; } wake(); }
+  const moved = () => { const m = Math.abs(want.az - HOME.az) > 1 || Math.abs(want.el - HOME.el) > 1 || Math.abs(want.zoom - HOME.zoom) > .02; onView(user && m); };
+  function look(dt, t) {
+    const f = still ? 1 : 1 - Math.exp(-dt * 7), sway = show && !user && !still ? Math.sin(t * .16) * 16 : 0;
+    for (const n of ["az", "el", "zoom", "x", "z"]) V[n] += (want[n] + (n === "az" ? sway + hoverX * 5 : n === "el" ? hoverY * -3 : 0) - V[n]) * f;
+    const look = new T.Vector3(MID.x + V.x, MID.y, MID.z + V.z), pos = look.clone().addScaledVector(dirOf(V.az, V.el), dist * V.zoom * (1 + intro * .5));
+    if (tour) { tour.t += dt;      // 用駕駛的視角先開一遍，再拉回全景
+      const { P } = tour, u = clamp(tour.t / 3.4, 0, 1), s = 5 + (P.end - 6.5) * (u * u * (3 - 2 * u)), p = pose(P, s), q = pose(P, Math.min(P.end + 3, s + 5));
+      const inn = ease(clamp(tour.t / .9, 0, 1)), out = ease(clamp((tour.t - 3.5) / 1.3, 0, 1)), w = inn * (1 - out), hx = Math.cos(p.a), hz = -Math.sin(p.a);
+      pos.lerp(cv.set(p.x - hx * 5.4, 3.1, p.z - hz * 5.4), w); look.lerp(cv.set(q.x, .6, q.z), w);
+      place(ghost, p); if (tour.t > 4.8) { tour = null; aim(route && route.k); }
+    }
+    cam.position.copy(pos); cam.lookAt(look);
+  }
+
+  // ── 狀態更新 ──
+  let first = true, mineK = null, gateTimer = [0, 0], queue = 0;
+  function update(st) {
+    let changed = first;
+    const night = st.night; if (night !== scene.userData.night) { scene.userData.night = night; changed = true; gl.shadowMap.needsUpdate = true;
+      sun.intensity = night ? .9 : 2.3; sun.color.set(night ? 0x9db8ff : 0xfff1dc); hemi.intensity = night ? .9 : .7; scene.environmentIntensity = night ? .45 : .5; gl.toneMappingExposure = night ? 1.3 : 1; rimM.opacity = night ? .95 : .45; pools.forEach(p => p.material.opacity = night ? .5 : .05); under.material.opacity = night ? .55 : .42; under.material.color.set(night ? 0x0f5f55 : 0x05080c); under.material.blending = night ? T.AdditiveBlending : 1; under.material.needsUpdate = true; }
+    st.spots.forEach((n, i) => { const b = bays[i]; if (b.s === n.s) return; const was = b.s; b.s = n.s; changed = true;
+      b.want.set(COL[n.s]); b.mark.geometry = MARK[n.s === "myheld" ? "held" : n.s] || MARK.free; b.cones.visible = n.s === "off"; gl.shadowMap.needsUpdate = true;
+      const calm = still || first || was === "wait" || was == null;
+      if (n.s === "taken") { if (!b.car) { b.car = makeCar(CAR[i]); scene.add(b.car); } b.car.visible = true;
+        if (calm) { b.anim = null; b.at = PATH[i].end; place(b.car, pose(PATH[i], b.at)); b.sink = 1; }
+        else { b.anim = { kind: "in", t: -queue * 1.1, from: 0, dur: 3.4 }; b.at = 0; queue++; place(b.car, pose(PATH[i], 0)); } }
+      else if (b.car && b.car.visible) { if (calm || was !== "taken") { b.car.visible = false; b.anim = null; b.sink = 0; } else { b.anim = { kind: "out", t: -queue * 1.1, from: b.at, dur: 1.9 }; queue++; } } });
+    const mk = (st.spots.find(n => n.mine) || {}).k || null, mt = tr("我的車");
+    if (mk !== mineK) { mineK = mk; changed = true; drop(mineTag); mineTag = null; if (mk) { mineTag = tag(mt, "#1F2933", "#FFD34D", 56); mineTag.scale.multiplyScalar(.72); const i = keys.indexOf(mk); mineTag.position.set(bx(i), 1.9, -side(i) * ROW); scene.add(mineTag); } }
+    if (first && !st.spots.some(n => n.s === "wait")) first = false;
+    setRoute(st.route, st.pin);
+    if (changed) wake();
+  }
+
+  // ── 每一格畫面 ──
+  let intro = still ? 0 : 1, t = 0, last = 0, raf = 0, until = 0, seen = true, slow = 0, frames = 0, ratio = Math.min(devicePixelRatio || 1, 2), hover = null;
+  const busy = () => intro > 0 || tour || upAt || bays.some(b => b.anim || b.ringT >= 0);
+  // 動一下之後保持活著一陣子，沒事就完全停下來，不耗電
+  function wake(ms = 9000) { if (still) ms = 60; until = Math.max(until, performance.now() + ms); if (!raf && seen) { last = 0; raf = requestAnimationFrame(loop); } }
+  function step(dt) {
+    t += dt; if (intro > 0) intro = Math.max(0, intro - dt / 1.5); let cars = false; queue = Math.max(0, queue - dt / 1.1); gates[0].want = gates[1].want = 0;
+    for (const b of bays) {
+      b.color.lerp(b.want, still ? 1 : 1 - Math.exp(-dt * 6)); b.hover += ((hover === b.i ? 1 : 0) - b.hover) * (still ? 1 : 1 - Math.exp(-dt * 12));
+      const free = b.s === "free", pulse = free && !still ? .5 + .5 * Math.sin(t * 2.2 + b.i * .7) : .5;
+      for (const m of [b.face, b.wall, b.halo, b.mark, b.p]) m.material.color.copy(b.color);
+      b.face.material.opacity = (free ? .42 + pulse * .2 : b.s === "taken" ? .3 : .34) + b.hover * .4; b.wall.material.opacity += ((free ? .2 + pulse * .16 : 0) + b.hover * .25 - b.wall.material.opacity) * .2; b.halo.material.opacity = .55 + b.hover * .3;
+      b.p.material.opacity += ((free ? .85 : 0) - b.p.material.opacity) * (still ? 1 : .12); b.mark.position.y = .4 + (free && !still ? Math.sin(t * 2.2 + b.i * .7) * .07 : 0) + b.hover * .15; if (!still && b.s !== "off") b.mark.rotation.y = t * .8;
+      const a = b.anim, P = PATH[b.i];
+      if (a) { a.t += dt; cars = true; const c = b.car, u = clamp(a.t / a.dur, 0, 1);
+        if (a.kind === "in") { b.at = P.end * (1 - Math.pow(1 - u, 2.4)); place(c, pose(P, b.at)); c.userData.beam.opacity = .5 * (1 - u * u); c.userData.tail.set(u > .6 && u < 1 ? 0xff3b30 : 0x8a1c1c); if (a.t > -.6 && c.position.x < -3.6) gates[0].want = 1;
+          if (u >= 1) { b.anim = null; c.userData.beam.opacity = 0; uplink(b); } }
+        else if (a.t < a.dur) { const to = P.tangent - .4; b.at = a.from + (to - a.from) * ease(u); place(c, pose(P, b.at)); c.userData.tail.set(0xff3b30); }
+        else { const v = a.t - a.dur - .2, x = P.x - R - .4 + Math.max(0, v) * Math.max(0, v) * 5.5; c.userData.tail.set(0x8a1c1c); c.userData.beam.opacity = .45; place(c, { x, z: 0, a: 0 }); if (x > .8 && x < 8.8) gates[1].want = 1; if (x > FAR) { c.visible = false; c.userData.beam.opacity = 0; b.anim = null; } } }
+      // 感測板被壓下去再微微彈回
+      const down = b.s === "taken" && !a ? 1 : 0; if (still) b.sink = down; else { b.vel += ((down - b.sink) * 150 - b.vel * 13) * dt; b.sink += b.vel * dt; }
+      b.plate.position.y = .06 - b.sink * .05; b.face.position.y = .125 - b.sink * .05; if (b.car) b.car.position.y = a ? 0 : .12 - b.sink * .05;
+      if (b.ringT >= 0) { b.ringT += dt; const u = b.ringT / 1.1; b.ring.scale.setScalar(.6 + u * 2.6); b.ring.material.color.copy(b.color); b.ring.material.opacity = Math.max(0, .8 * (1 - u)); if (u >= 1) { b.ringT = -1; b.ring.material.opacity = 0; } }
+    }
+    if (tour ? tour.t < 2.4 : route && ghost.visible && ghost.position.x < -3.6) gates[0].want = 1;
+    gates.forEach((g, j) => { g.open += (g.want - g.open) * (still ? 1 : 1 - Math.exp(-dt * 5)); g.arm.rotation.z = g.open * 1.3; });
+    if (upAt) { upAt.t += dt; const a = upG.attributes.position, u = upAt.t, g = upAt.b.g.position; for (let j = 0; j < UP; j++) { const y = Math.max(0, u - j * .045) * 5.2; a.setXYZ(j, g.x + Math.sin(j * 2.4 + y * 1.3) * .22, .4 + y, g.z + Math.cos(j * 2.4 + y * 1.3) * .22); } a.needsUpdate = true; up.material.opacity = clamp(u * 5, 0, 1) * clamp((1.9 - u) * 1.6, 0, 1); if (u > 1.9) upAt = null; }
+    if (route) { route.t += dt; chev.offset.x = -route.t * 1.5; if (pin) pin.position.y = 3.5 + (still ? 0 : Math.sin(t * 2.4) * .14); pillar.material.opacity = .42 + (still ? 0 : Math.sin(t * 3) * .1);
+      if (!tour) { const s0 = FAR - 6, u = still ? 1 : (route.t % 4.2) / 3.4; place(ghost, pose(route.P, s0 + (route.P.end - s0) * ease(clamp(u, 0, 1)))); ghost.visible = u < 1.1; } else ghost.visible = false; }
+    if (cars || gates.some(g => Math.abs(g.want - g.open) > .01)) gl.shadowMap.needsUpdate = true;
+    if (mineTag) { const b = bays[keys.indexOf(mineK)]; mineTag.visible = !b.anim && !(route && route.k === mineK); }      // 車停好才掛牌子
+    look(dt, t); gl.render(scene, cam);
+  }
+  function loop(now) {
+    raf = 0; if (!seen) return; const calm = !busy() && !down.size && now > until - 7500;
+    if (last && calm && now - last < 30) { raf = requestAnimationFrame(loop); return; }      // 只剩呼吸燈時，每秒 30 張就夠
+    const dt = last ? Math.min(.05, (now - last) / 1000) : .016;
+    if (last && !calm && !force) { frames++; if (now - last > 40) slow++; if (frames >= 45) { if (slow > 22) { if (ratio > 1) { ratio = 1; size(); } else if (gl.shadowMap.enabled) { gl.shadowMap.enabled = sun.castShadow = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } else return fail(); } frames = slow = 0; } }
+    last = now; step(dt);
+    if (busy() || down.size || show && !still || route && !still || now < until) raf = requestAnimationFrame(loop);
+  }
+  const fail = () => { api.dispose(); onFail(); };
+
+  // ── 操作 ──
+  const down = new Map(), ray = new T.Raycaster(), v2 = new T.Vector2(); let base = null, dragged = false;
+  const hitAt = e => { const r = canvas.getBoundingClientRect(); ray.setFromCamera(v2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam); const h = ray.intersectObjects(bays.map(b => b.hit))[0]; return h ? h.object.userData.i : null; };
+  const snap = () => { const a = [...down.values()]; base = { ...want, a: a.map(p => ({ ...p })), d: a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0 }; };
+  canvas.addEventListener("pointerdown", e => { down.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (down.size === 1) dragged = false; snap(); if (e.pointerType !== "mouse") { hover = hitAt(e); wake(); } });
+  canvas.addEventListener("pointermove", e => {
+    if (!down.has(e.pointerId)) { if (e.pointerType === "mouse") { const r = canvas.getBoundingClientRect(); hoverX = still ? 0 : (e.clientX - r.left) / r.width * 2 - 1; hoverY = still ? 0 : (e.clientY - r.top) / r.height * 2 - 1; hover = hitAt(e); canvas.style.cursor = hover == null ? "" : "pointer"; wake(3000); } return; }
+    down.set(e.pointerId, { x: e.clientX, y: e.clientY }); const a = [...down.values()];
+    if (a.length === 1 && base.a.length === 1) { const dx = a[0].x - base.a[0].x, dy = a[0].y - base.a[0].y; if (!dragged && Math.hypot(dx, dy) < 6) return;
+      if (!dragged) { dragged = true; hover = null; try { canvas.setPointerCapture(e.pointerId); } catch {} } want.az = clamp(base.az - dx * .35, -75, 75); if (e.pointerType === "mouse") want.el = clamp(base.el + dy * .25, 16, 82); }
+    else if (a.length > 1 && base.a.length > 1) { dragged = true; hover = null; want.zoom = clamp(base.zoom * base.d / (Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1), .45, 1.5); want.el = clamp(base.el + ((a[0].y + a[1].y) - (base.a[0].y + base.a[1].y)) * .13, 16, 82); }
+    if (dragged) { user = true; tour = null; intro = 0; moved(); wake(); } });
+  const lift = e => { if (!down.delete(e.pointerId)) return; if (e.type === "pointerup" && !dragged && !down.size) { const i = hitAt(e); if (i != null) onPick(keys[i]); } if (e.pointerType !== "mouse") hover = null; if (down.size) snap(); wake(); };
+  canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift);
+  canvas.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !down.size) { hover = null; hoverX = hoverY = 0; wake(1500); } });
+  canvas.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); user = true; tour = null; want.zoom = clamp(want.zoom * (1 + e.deltaY * .01), .45, 1.5); moved(); wake(); }, { passive: false });
+  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail(); });
+
+  function size() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; gl.setPixelRatio(ratio); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const wide = cam.aspect > 1.05;
+    const was = { ...HOME }; HOME.az = wide ? -26 : -7; HOME.el = wide ? 40 : 54; if (!user) { want.az += HOME.az - was.az; want.el += HOME.el - was.el; if (first) Object.assign(V, want); } fit(); wake(400); }
+  const ro = new ResizeObserver(size), io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(4000); });
+  stage.appendChild(canvas); size(); ro.observe(canvas); io.observe(canvas);
+
+  const api = { update, wake, canvas,
+    aim: k => { if (!tour) aim(k || (route && route.k)); }, hover: k => { hover = k ? keys.indexOf(k) : null; wake(3000); },
+    reset() { user = false; Object.assign(want, HOME); aim(route && route.k); onView(false); },
+    rect(k) { const b = bays[keys.indexOf(k)], r = canvas.getBoundingClientRect(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const x of [-1.3, 1.3]) for (const z of [-2.6, 2.9]) { b.g.localToWorld(cv.set(x, .1, z)).project(cam); const X = r.left + (cv.x + 1) / 2 * r.width, Y = r.top + (1 - cv.y) / 2 * r.height; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } return new DOMRect(x0, y0, x1 - x0, y1 - y0); },
+    // 測試用：自己推進時間、看目前狀態
+    step(sec, fps = 30) { cancelAnimationFrame(raf); raf = 0; for (let n = Math.round(sec * fps); n > 0; n--) step(1 / fps); }, running: () => !!raf, info: () => ({ view: { ...V }, cars: bays.map(b => !!(b.car && b.car.visible)), moving: bays.filter(b => b.anim).map(b => b.k), route: route && route.k, tour: !!tour, calls: gl.info.render.calls, tris: gl.info.render.triangles }),
+    dispose() { cancelAnimationFrame(raf); raf = 0; seen = false; ro.disconnect(); io.disconnect(); canvas.remove(); gl.dispose(); } };
+  return api;
+}
