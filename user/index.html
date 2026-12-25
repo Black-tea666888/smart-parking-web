@@ -558,6 +558,11 @@
   /* 電腦、平板：工具列放在停車場下面，不蓋住內容；手機浮在底部 */
   @media (min-width:760px) and (min-height:501px){ .dock{position:static;transform:none;width:auto;max-width:440px;margin:18px auto 0;box-shadow:none} main{padding-bottom:48px} }
   [hidden]{display:none!important}
+  /* 主卡換場：新卡從下面浮上來，一道光掃過要按的按鈕 */
+  @keyframes cardIn{from{transform:translateY(14px) scale(.97);opacity:0}} @keyframes sweep{to{transform:translateX(320%) skewX(-18deg)}}
+  body.ready :is(.pick,.endguide,.mine-card,.hold-card,.ask){animation:cardIn .42s cubic-bezier(.2,.9,.25,1.15) backwards}
+  .pick,.endguide,.mine-card .go{position:relative;overflow:hidden} body.ready :is(.pick:not(.wait),.endguide,.mine-card .go)::after{content:"";position:absolute;inset:0 auto 0 0;width:34%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);transform:translateX(-140%) skewX(-18deg);animation:sweep .9s .35s ease-out both;pointer-events:none}
+  .pick .go{transition:transform .25s cubic-bezier(.2,.9,.25,1.4)} @media (hover:hover){ .pick:hover .go{transform:translateX(5px)} }
   @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
 .ic{display:inline-block;vertical-align:-0.15em;flex:none}
 </style>
@@ -935,6 +940,7 @@ function render(){
 
   if (S.open) fillSheet();
   feed3d();
+  if (S.loaded && !document.body.classList.contains("ready")) setTimeout(() => document.body.classList.add("ready"), 1200);
   if (S.route) requestAnimationFrame(drawRoute);
   if (S.guide && ["off", "held"].includes(status(S.guide))) setTimeout(reroute, 0);
 }
@@ -1121,7 +1127,7 @@ $("holdCancel").onclick = () => { const k = myHold(); if (k && S.writeHold) canc
 // 真正的 3D 場景（WebGL）：有空時才下載，載不到、太慢或裝置不支援就維持 CSS 版
 let G3 = null, G3tried = false;
 const feed3d = () => { if (G3) G3.update({ spots: KEYS.map(k => ({ k, s: status(k), mine: !!S.mine && S.mine.key === k })), route: S.route,
-  pin: S.route ? label(S.route) + (S.mine && S.mine.key === S.route ? (window.SP_LANG === "en" ? " your car" : " 你的車") : "") : "", night: $("lot").classList.contains("night") }); };
+  pin: S.route ? label(S.route) + (S.mine && S.mine.key === S.route ? (window.SP_LANG === "en" ? " your car" : " 你的車") : "") : "", night: SHOW || $("lot").classList.contains("night"), hour: Q.has("day") ? +Q.get("day") || 10 : new Date().getHours() + new Date().getMinutes() / 60 }); };
 function show3d(){
   const on = $("lot").classList.contains("d3"); $("stage").classList.toggle("gl", !!G3 && on); if (G3) G3.canvas.hidden = !on;
   if (!on || G3 || G3tried || (navigator.connection && navigator.connection.saveData)) { if (G3 && on) { feed3d(); G3.wake(); } return; }
