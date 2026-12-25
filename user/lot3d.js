@@ -178,6 +178,13 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
     cam.position.copy(pos); cam.lookAt(look);
   }
 
+  // 感測板上的重量：漂在車頂，和車位狀態對不上就變紅
+  function weigh(b, text, warn) {
+    const key = text ? text + (warn ? "!" : "") : ""; if (b.wKey === key || !text && !b.wTag) return false;
+    b.wKey = key; drop(b.wTag); b.wTag = null; if (!text) return true;
+    b.wTag = warn ? tag("⚠ " + text, "#E0483F", "#fff", 48) : tag(text, "rgba(13,20,28,.88)", "#8CF3E4", 48); b.wTag.scale.multiplyScalar(.62); b.wTag.renderOrder = warn ? 19 : 18; scene.add(b.wTag); return true;
+  }
+
   // ── 狀態更新 ──
   let first = true, mineK = null, gateTimer = [0, 0], queue = 0;
   function update(st) {
@@ -191,6 +198,7 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
         if (calm) { b.anim = null; b.at = PATH[i].end; place(b.car, pose(PATH[i], b.at)); b.sink = 1; }
         else { b.anim = { kind: "in", t: -queue * 1.1, from: 0, dur: 3.4 }; b.at = 0; queue++; place(b.car, pose(PATH[i], 0)); } }
       else if (b.car && b.car.visible) { if (calm || was !== "taken") { b.car.visible = false; b.anim = null; b.sink = 0; } else { b.anim = { kind: "out", t: -queue * 1.1, from: b.at, dur: 1.9 }; queue++; } } });
+    st.spots.forEach((n, i) => { if (weigh(bays[i], n.w, n.warn)) changed = true; });
     const mk = (st.spots.find(n => n.mine) || {}).k || null, mt = tr("我的車");
     if (mk !== mineK) { mineK = mk; changed = true; drop(mineTag); mineTag = null; if (mk) { mineTag = tag(mt, "#1F2933", "#FFD34D", 56); mineTag.scale.multiplyScalar(.72); const i = keys.indexOf(mk); mineTag.position.set(bx(i), 1.9, -side(i) * ROW); scene.add(mineTag); } }
     if (first && !st.spots.some(n => n.s === "wait")) first = false;
@@ -220,6 +228,7 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
       // 感測板被壓下去再微微彈回
       const down = b.s === "taken" && !a ? 1 : 0; if (still) b.sink = down; else { b.vel += ((down - b.sink) * 150 - b.vel * 13) * dt; b.sink += b.vel * dt; }
       b.plate.position.y = .06 - b.sink * .05; b.face.position.y = .125 - b.sink * .05; if (b.car) b.car.position.y = a ? 0 : .12 - b.sink * .05;
+      if (b.wTag) { const car = b.car && b.car.visible, h = car && !a ? 1.75 : .75; b.wTag.position.set(car && a ? b.car.position.x : bx(b.i), (b.wTag.position.y || h) + (h - (b.wTag.position.y || h)) * (still ? 1 : .15), -side(b.i) * ROW); b.wTag.visible = !a; }
       if (b.ringT >= 0) { b.ringT += dt; const u = b.ringT / 1.1; b.ring.scale.setScalar(.6 + u * 2.6); b.ring.material.color.copy(b.color); b.ring.material.opacity = Math.max(0, .8 * (1 - u)); if (u >= 1) { b.ringT = -1; b.ring.material.opacity = 0; } }
     }
     if (tour ? tour.t < 2.4 : route && ghost.visible && ghost.position.x < -3.6) gates[0].want = 1;
@@ -271,7 +280,7 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
     reset() { user = false; Object.assign(want, HOME); aim(route && route.k); onView(false); },
     rect(k) { const b = bays[keys.indexOf(k)], r = canvas.getBoundingClientRect(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const x of [-1.3, 1.3]) for (const z of [-2.6, 2.9]) { b.g.localToWorld(cv.set(x, .1, z)).project(cam); const X = r.left + (cv.x + 1) / 2 * r.width, Y = r.top + (1 - cv.y) / 2 * r.height; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } return new DOMRect(x0, y0, x1 - x0, y1 - y0); },
     // 測試用：自己推進時間、看目前狀態
-    step(sec, fps = 30) { cancelAnimationFrame(raf); raf = 0; for (let n = Math.round(sec * fps); n > 0; n--) step(1 / fps); }, running: () => !!raf, info: () => ({ view: { ...V }, cars: bays.map(b => !!(b.car && b.car.visible)), moving: bays.filter(b => b.anim).map(b => b.k), route: route && route.k, tour: !!tour, calls: gl.info.render.calls, tris: gl.info.render.triangles }),
+    weights: () => bays.map(b => b.wTag ? b.wKey : ""), step(sec, fps = 30) { cancelAnimationFrame(raf); raf = 0; for (let n = Math.round(sec * fps); n > 0; n--) step(1 / fps); }, running: () => !!raf, info: () => ({ view: { ...V }, cars: bays.map(b => !!(b.car && b.car.visible)), moving: bays.filter(b => b.anim).map(b => b.k), route: route && route.k, tour: !!tour, calls: gl.info.render.calls, tris: gl.info.render.triangles }),
     dispose() { cancelAnimationFrame(raf); raf = 0; seen = false; ro.disconnect(); io.disconnect(); canvas.remove(); gl.dispose(); } };
   return api;
 }

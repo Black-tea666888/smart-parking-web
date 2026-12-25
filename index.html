@@ -739,7 +739,9 @@ select.log-sel, summary.log-sel { appearance: none; -webkit-appearance: none; pa
 .map3 { position: relative; height: clamp(420px, 66vh, 640px); margin: -8px -12px; }
 .map3 .gl3 { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
 .map3 .gl3:active { cursor: grabbing; }
-.floor-plan.on3 > :not(.map3) { display: none; }
+/* 立體時平面版的按鈕藏起來但還在：鍵盤和報讀器照樣選得到車位 */
+.floor-plan { position: relative; }
+.floor-plan.on3 > :not(.map3) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ── Floor Plan ─────────────────────────────────────────────────── */
 /* 平面圖：和使用者頁同一座夜色停車場。變數在這裡換成深色，裡面的元件就會跟著變 */
@@ -1214,7 +1216,7 @@ select.log-sel, summary.log-sel { appearance: none; -webkit-appearance: none; pa
         <div class="section-hd">
           <div>
             <div class="section-hd-title">停車場平面圖</div>
-            <div class="section-hd-sub">點車位可以更改狀態</div>
+            <div class="section-hd-sub" id="map-sub">點車位可以更改狀態</div>
           </div>
           <button class="btn-view3" id="btn-map3" type="button" aria-pressed="true" hidden>立體</button>
         </div>
@@ -2078,6 +2080,8 @@ function renderDevice() {
 const LONG_STAY = 12 * 3600000;
 // 重量：ESP32 有上傳 sensors/<key> 才顯示；有門檻時畫出刻度，和車位狀態對不上就標出來
 function tickWeight() {
+  feedMap3();
+  document.getElementById('map-sub').textContent = Object.keys(S.hw.weight).length ? '點車位可以更改狀態，數字是感測到的重量' : '點車位可以更改狀態';
   document.querySelectorAll('[data-w]').forEach(el => {
     const k = el.dataset.w, w = S.hw.weight[k], thr = S.hw.thr, off = aiWeightOff(k);
     el.hidden = w === undefined || S.disabled[k]; if (el.hidden) return;
@@ -2706,7 +2710,8 @@ function buildMapGrid(containerId, keys) {
 // 立體平面圖：第一次打開這個分頁才下載；不支援的裝置維持平面版，也不顯示切換鈕
 let M3 = null, m3tried = false, m3on = true; try { m3on = localStorage.getItem('adm_flat') !== '1'; } catch (e) {}
 function feedMap3() {
-  if (M3) M3.update({ night: true, route: null, pin: '', spots: ALL.map(k => ({ k, mine: false, s: !S.loaded ? 'wait' : S.disabled[k] ? 'off' : S.occupied[k] ? 'taken' : heldUntil(k) ? 'held' : 'free' })) });
+  if (M3) M3.update({ night: true, route: null, pin: '', spots: ALL.map(k => ({ k, mine: false, s: !S.loaded ? 'wait' : S.disabled[k] ? 'off' : S.occupied[k] ? 'taken' : heldUntil(k) ? 'held' : 'free',
+    w: S.loaded && !S.disabled[k] && S.hw.weight[k] !== undefined ? Math.round(S.hw.weight[k]).toLocaleString('en-US') : '', warn: S.loaded && aiWeightOff(k) })) });
 }
 function showMap3() {
   const on = !!M3 && m3on, b = document.getElementById('btn-map3');
@@ -2722,6 +2727,8 @@ function openMap3() {
     feedMap3(); await M3.ready; if (force) window.__lot3d = M3; showMap3();
   }).catch(e => { M3 = null; showMap3(); console.info('3D', e); });
 }
+document.querySelector('.floor-plan').addEventListener('focusin', e => { const b = e.target.closest('.fp-spot'); if (M3 && b) M3.hover(b.dataset.key); });
+document.querySelector('.floor-plan').addEventListener('focusout', () => { if (M3) M3.hover(null); });
 document.getElementById('btn-map3').addEventListener('click', () => { m3on = !m3on; try { localStorage.setItem('adm_flat', m3on ? '0' : '1'); } catch (e) {} showMap3(); if (M3 && m3on) M3.wake(); });
 function renderMap() {
   const iF = INDOOR.filter(isFree).length;

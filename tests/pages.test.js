@@ -320,5 +320,8 @@ test("3D: reduced motion changes at once, without animation", async () => { cons
 test("3D: the admin map opens the change dialog, and can go back to flat", () => page3({ path: "/?gl", init: { __signedIn: OWNER }, admin3: 1 }, async (p, run) => {
   await put(p, "parking/indoor2", "1"); await run(5); assert.ok((await run(0)).cars[1]);
   const [x, y] = await spot(p, "indoor2"); await p.mouse.click(x, y); await text(p, "#modal-bg", "I2"); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  await put(p, "admin/weightThreshold", 500); await put(p, "sensors", { indoor2: 1250, indoor3: 900 }); await p.waitForTimeout(200); await run(1);
+  assert.deepEqual(await p.evaluate(() => __lot3d.weights()), ["", "1,250", "900!", "", "", "", "", ""]);
+  await p.focus('.fp-spot[data-key="outdoor1"]'); await p.keyboard.press("Enter"); await text(p, "#modal-bg", "O1"); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   await p.click("#btn-map3"); assert.ok(await p.locator('#map-grid-indoor [data-key="indoor2"]').isVisible()); assert.ok(await p.locator("#map3").isHidden());
 }));
