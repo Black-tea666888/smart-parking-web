@@ -642,7 +642,7 @@
 
 
 <div class="scrim" id="scrim"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sId">
+<div class="sheet" id="sheet" inert role="dialog" aria-modal="true" aria-labelledby="sId">
   <div class="grab"></div>
   <div class="sh"><span class="id" id="sId"></span><span class="t"><b id="sState"></b><span id="sZone"></span></span></div>
   <div class="kv"><span>最後變動</span><b class="num" id="sSince"></b></div>
@@ -692,7 +692,7 @@ const Q = new URLSearchParams(location.search), SHOW = Q.has("show") || location
 const S = {
   spots: Object.fromEntries(KEYS.map(k => [k, {occ:false, since:0}])),
   disabled:{}, loaded:false, online:false, lastSync:0, open:null,
-  alert: !!store.get("sp_alert"), mine: store.get("sp_mycar"),
+  alert: !!store.get("sp_alert"), mine: (m => m && KEYS.includes(m.key) ? m : null)(store.get("sp_mycar")),   // 壞掉的紀錄直接當作沒有
   events:[], arrive:new Set(), leave:new Set(), localFeed:false, guide:null, sound:false,
   log: Object.fromEntries(KEYS.map(k => [k, []])), hist: [], route:null, shownFree:null,
   reserve:{}, writeHold:null, stays:[], avgStay:null, seen:{}
@@ -1041,8 +1041,8 @@ function fillSheet(){
 const setBehind = v => { document.querySelector("main").inert = v; document.querySelector(".dock").inert = v; };
 let sheetFrom = null;
 const BACK = window.SP_BACK || Object.assign(() => {}, { hold() {} });   // 手機返回鍵先關小視窗（i18n.js）；拿到舊快取時照常運作
-function openSheet(k){ if (!k) return; const f = document.activeElement; sheetFrom = f && f.closest("#list") ? "#list" : ".lot"; S.open = k; if (G3) G3.aim(k); BACK.hold(); setBehind(true); fillSheet(); $("sheet").style.transform = ""; $("sheet").classList.add("show"); $("scrim").classList.add("show"); $("sPark").focus({preventScroll:true}); if (navigator.vibrate) navigator.vibrate(8); }
-function closeSheet(){ if (!S.open) return; const b = document.querySelector(`${sheetFrom} [data-k="${S.open}"]`); setBehind(false); if (b) b.focus({preventScroll:true}); S.open = null; if (G3) G3.aim(null); $("sheet").classList.remove("show"); $("scrim").classList.remove("show"); }
+function openSheet(k){ if (!k) return; const f = document.activeElement; sheetFrom = f && f.closest("#list") ? "#list" : ".lot"; S.open = k; if (G3) G3.aim(k); S.openAt = Date.now(); BACK.hold(); setBehind(true); $("sheet").inert = false; fillSheet(); $("sheet").style.transform = ""; $("sheet").classList.add("show"); $("scrim").classList.add("show"); $("sPark").focus({preventScroll:true}); if (navigator.vibrate) navigator.vibrate(8); }
+function closeSheet(){ if (!S.open) return; const b = document.querySelector(`${sheetFrom} [data-k="${S.open}"]`); setBehind(false); if (b) b.focus({preventScroll:true}); S.open = null; if (G3) G3.aim(null); $("sheet").inert = true; $("sheet").classList.remove("show"); $("scrim").classList.remove("show"); }
 
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-k]");
@@ -1051,24 +1051,27 @@ document.addEventListener("click", e => {
 $("pick").onclick = () => { const k = $("pick").dataset.pick; if (k) showRoute(k); else if (S.loaded && !S.alert) $("bAlert").click(); };
 // 往下拖關閉
 (() => {
-  const sh = $("sheet"); let y0 = null, dy = 0;
-  sh.addEventListener("touchstart", e => { if (sh.scrollTop > 0) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = "none"; }, {passive:true});
-  sh.addEventListener("touchmove", e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; }, {passive:true});
-  sh.addEventListener("touchend", () => { if (y0 == null) return; sh.style.transition = ""; y0 = null; if (dy > 90) closeSheet(); sh.style.transform = ""; });
+  const sh = $("sheet"), sc = $("scrim"); let y0 = null, dy = 0, t0 = 0;
+  sh.addEventListener("touchstart", e => { if (sh.scrollTop > 0 || e.touches.length > 1) return; y0 = e.touches[0].clientY; dy = 0; t0 = e.timeStamp; }, {passive:true});
+  sh.addEventListener("touchmove", e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transition = sc.style.transition = "none"; sh.style.transform = `translateY(${dy}px)`; sc.style.opacity = Math.max(0, 1 - dy / sh.offsetHeight); }, {passive:true});
+  // 拉得夠遠，或快速往下撥一下就關
+  const end = e => { if (y0 == null) return; const go = e.type === "touchend" && (dy > 90 || dy > 24 && dy / (e.timeStamp - t0) > .5); y0 = null; sh.style.transition = sc.style.transition = ""; sh.style.transform = sc.style.opacity = ""; if (go) closeSheet(); };
+  sh.addEventListener("touchend", end); sh.addEventListener("touchcancel", end);
 })();
-$("scrim").onclick = closeSheet;
-$("sRoute").onclick = () => { const k = S.open; closeSheet(); showRoute(k); };
+$("scrim").onclick = () => { if (Date.now() - S.openAt > 350) closeSheet(); };   // 點車位時手抖連點，不要一開就關
+$("sRoute").onclick = () => { const k = S.open; if (!k) return; closeSheet(); showRoute(k); };
 BACK(() => { if (S.open) { closeSheet(); return true; } if (!$("setMenu").hidden) { setMenu(false); return true; } });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("setMenu").hidden) { setMenu(false); $("bSet").focus(); } if (!$("coach").hidden) endCoach(); closeSheet(); } });
 $("sPark").onclick = () => {
-  const k = S.open, same = S.mine && S.mine.key === k;
+  const k = S.open; if (!k) return;      // 連點兩下時，第二下面板已經關了
+  const same = S.mine && S.mine.key === k;
   S.mine = same ? null : {key:k, ts:Date.now()}; store.set("sp_mycar", S.mine);
   toast(same ? "已清除停車記錄" : `已記錄，你的車停在 ${label(k)}`);
   closeSheet(); render();
 };
 $("sHold").onclick = () => {
-  const k = S.open, s = status(k);
-  if (!S.writeHold) return;
+  const k = S.open; if (!k || !S.writeHold) return;
+  const s = status(k);
   if (s === "myheld") { cancelHold(k); }
   else if (s === "free" && !myHold()) { S.writeHold(k, {until: srvNow() + HOLD_MS, by: CID}).then(ok => { if (ok !== false) toast(`已保留 ${label(k)} 10 分鐘`); else if (S.route === k) endRoute(); }); closeSheet(); showRoute(k); return; }
   closeSheet();
@@ -1085,10 +1088,12 @@ function show3d(){
   const on = $("lot").classList.contains("d3"); $("stage").classList.toggle("gl", !!G3 && on); if (G3) G3.canvas.hidden = !on;
   if (!on || G3 || G3tried || (navigator.connection && navigator.connection.saveData)) { if (G3 && on) { feed3d(); G3.wake(); } return; }
   G3tried = true;
-  const go = () => import("./lot3d.js").then(m => {
-    G3 = m.createLot($("stage"), { keys: KEYS, label, tr: s => window.SP_TR ? SP_TR(s) : s, show: SHOW, force: Q.has("gl"),
+  const go = () => import("./lot3d.js").then(async m => {
+    const g = m.createLot($("stage"), { keys: KEYS, label, tr: s => window.SP_TR ? SP_TR(s) : s, show: SHOW, force: Q.has("gl"),
       onPick: k => { openSheet(k); }, onView: v => { $("resetView").hidden = !v; }, onFail: () => { G3 = null; $("stage").classList.remove("gl"); $("resetView").hidden = true; } });
-    if (G3) { if (Q.has("gl")) window.__lot3d = G3; feed3d(); show3d(); }
+    if (!g) return;
+    await g.ready; if (!g.canvas.isConnected) return;      // 準備途中就失敗了
+    G3 = g; if (Q.has("gl")) window.__lot3d = G3; feed3d(); show3d();
   }).catch(e => { G3 = null; console.info("3D", e); });
   (window.requestIdleCallback || (f => setTimeout(f, 300)))(go, { timeout: 1500 });
 }

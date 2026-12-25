@@ -733,6 +733,14 @@ select.log-sel, summary.log-sel { appearance: none; -webkit-appearance: none; pa
 .log-spots-pop .q button { flex: 1; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: var(--sf2); color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer; }
 .log-empty { text-align: center; padding: 60px 0; color: var(--ink-3); font-size: 14px; }
 
+.btn-view3 { min-height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.btn-view3[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #1F2933; }
+/* 立體平面圖（和使用者頁共用 user/lot3d.js） */
+.map3 { position: relative; height: clamp(420px, 66vh, 640px); margin: -8px -12px; }
+.map3 .gl3 { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.map3 .gl3:active { cursor: grabbing; }
+.floor-plan.on3 > :not(.map3) { display: none; }
+
 /* ── Floor Plan ─────────────────────────────────────────────────── */
 /* 平面圖：和使用者頁同一座夜色停車場。變數在這裡換成深色，裡面的元件就會跟著變 */
 .floor-plan {
@@ -1208,8 +1216,10 @@ select.log-sel, summary.log-sel { appearance: none; -webkit-appearance: none; pa
             <div class="section-hd-title">停車場平面圖</div>
             <div class="section-hd-sub">點車位可以更改狀態</div>
           </div>
+          <button class="btn-view3" id="btn-map3" type="button" aria-pressed="true" hidden>立體</button>
         </div>
         <div class="floor-plan">
+          <div class="map3" id="map3" hidden></div>
           <div class="fp-zone">
             <div class="fp-zone-hd">
               <span><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></svg></span>
@@ -2693,11 +2703,32 @@ function buildMapGrid(containerId, keys) {
   refocus();
 }
 
+// 立體平面圖：第一次打開這個分頁才下載；不支援的裝置維持平面版，也不顯示切換鈕
+let M3 = null, m3tried = false, m3on = true; try { m3on = localStorage.getItem('adm_flat') !== '1'; } catch (e) {}
+function feedMap3() {
+  if (M3) M3.update({ night: true, route: null, pin: '', spots: ALL.map(k => ({ k, mine: false, s: !S.loaded ? 'wait' : S.disabled[k] ? 'off' : S.occupied[k] ? 'taken' : heldUntil(k) ? 'held' : 'free' })) });
+}
+function showMap3() {
+  const on = !!M3 && m3on, b = document.getElementById('btn-map3');
+  document.getElementById('map3').hidden = !on; document.querySelector('.floor-plan').classList.toggle('on3', on);
+  b.hidden = !M3; b.setAttribute('aria-pressed', on);
+}
+function openMap3() {
+  if (m3tried || (navigator.connection && navigator.connection.saveData)) return; m3tried = true;
+  const box = document.getElementById('map3'), force = new URLSearchParams(location.search).has('gl');
+  import('./user/lot3d.js').then(async m => {
+    M3 = m.createLot(box, { keys: ALL, label, tr: s => window.SP_TR ? SP_TR(s) : s, force, onPick: k => manageSpot(k), onView() {}, onFail() { M3 = null; showMap3(); } });
+    if (!M3) return;
+    feedMap3(); await M3.ready; if (force) window.__lot3d = M3; showMap3();
+  }).catch(e => { M3 = null; showMap3(); console.info('3D', e); });
+}
+document.getElementById('btn-map3').addEventListener('click', () => { m3on = !m3on; try { localStorage.setItem('adm_flat', m3on ? '0' : '1'); } catch (e) {} showMap3(); if (M3 && m3on) M3.wake(); });
 function renderMap() {
   const iF = INDOOR.filter(isFree).length;
   const oF = OUTDOOR.filter(isFree).length;
   const iC = document.getElementById('map-indoor-count');
   const oC = document.getElementById('map-outdoor-count');
+  feedMap3();
   if (iC) iC.textContent = `${S.loaded?iF:'–'} / ${usableOf(INDOOR).length} 空`;
   if (oC) oC.textContent = `${S.loaded?oF:'–'} / ${usableOf(OUTDOOR).length} 空`;
   buildMapGrid('map-grid-indoor',  INDOOR);
@@ -2720,6 +2751,7 @@ function switchTab(tabId) {
   const bn = document.querySelector(`.bn-item[data-tab="${tabId}"]`);
   if (bn) bn.classList.add('active');
   renderBadge();
+  if (tabId==='map') openMap3();
   if (tabId==='overview') drawChart(chartHoverX);
   closeSidebar();
 }

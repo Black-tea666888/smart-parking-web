@@ -280,9 +280,17 @@ for (const [name, o, act] of [["user", {}], ["user settings", {}, p => p.click("
     assert.deepEqual(await p.evaluate(async () => (await axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(" ")).join(", ")}`)), []);
   }));
 
+test("user: double taps and a damaged saved record do no harm", async () => {
+  await page({}, async p => {
+    await text(p, "#pickId", "I2"); await p.click('#list [data-k="indoor3"]'); await p.evaluate(() => { const b = document.querySelector("#sPark"); b.click(); b.click(); });
+    await text(p, "#mineId", "I3"); assert.equal(await p.evaluate(() => JSON.parse(localStorage.sp_mycar).key), "indoor3"); assert.ok(await p.evaluate(() => document.querySelector("#sheet").inert));
+  });
+  await page({ storage: { sp_mycar: '{"key":null,"ts":1}' } }, async p => { await text(p, "#free", "4"); assert.ok(await p.locator("#mine").isHidden()); });
+});
+
 // ── 3D scene (WebGL) ── ?gl lets it run on the software renderer that test machines have
 const page3 = async (o, fn) => { const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  try { const p = await open(b, srv.url, { path: "/user/?gl&day", gl: 1, size: { width: 390, height: 844 }, ...o }); await p.waitForFunction(() => window.__lot3d && document.querySelector("#stage").classList.contains("gl"), null, { timeout: 30000 }); await p.evaluate(() => __lot3d.step(2, 10)); await fn(p, (sec, fps = 10) => p.evaluate(([s, f]) => { __lot3d.step(s, f); return __lot3d.info(); }, [sec, fps])); assert.deepEqual(p.errors, []); } finally { await b.close(); } };
+  try { const p = await open(b, srv.url, { path: "/user/?gl&day", gl: 1, size: { width: 390, height: 844 }, ...o }); if (o.admin3) { await ready(p); await p.click('.bn-item[data-tab="map"]'); } await p.waitForFunction(() => window.__lot3d && document.querySelector("#stage.gl, .floor-plan.on3"), null, { timeout: 30000 }); await p.evaluate(() => __lot3d.step(2, 10)); await fn(p, (sec, fps = 10) => p.evaluate(([s, f]) => { __lot3d.step(s, f); return __lot3d.info(); }, [sec, fps])); assert.deepEqual(p.errors, []); } finally { await b.close(); } };
 const spot = (p, k) => p.evaluate(k => { const r = __lot3d.rect(k); return [r.x + r.width / 2, r.y + r.height / 2]; }, k);
 test("3D: cars drive in and out with the sensors", () => page3({}, async (p, run) => {
   assert.deepEqual((await run(0)).cars, [true, false, false, true, false, true, false, false]);
@@ -309,3 +317,8 @@ test("3D: falls back to the simple view when the graphics chip gives up", () => 
 }));
 test("3D: reduced motion changes at once, without animation", async () => { const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   try { const p = await open(b, srv.url, { path: "/user/?gl", gl: 1, reduced: true }); await p.waitForFunction(() => window.__lot3d, null, { timeout: 30000 }); await put(p, "parking/indoor2", "1"); await p.click("#pick"); const i = await p.evaluate(() => { __lot3d.step(.1); return __lot3d.info(); }); assert.deepEqual(i.moving, []); assert.ok(i.cars[1] && !i.tour); assert.deepEqual(p.errors, []); } finally { await b.close(); } });
+test("3D: the admin map opens the change dialog, and can go back to flat", () => page3({ path: "/?gl", init: { __signedIn: OWNER }, admin3: 1 }, async (p, run) => {
+  await put(p, "parking/indoor2", "1"); await run(5); assert.ok((await run(0)).cars[1]);
+  const [x, y] = await spot(p, "indoor2"); await p.mouse.click(x, y); await text(p, "#modal-bg", "I2"); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  await p.click("#btn-map3"); assert.ok(await p.locator('#map-grid-indoor [data-key="indoor2"]').isVisible()); assert.ok(await p.locator("#map3").isHidden());
+}));
