@@ -337,3 +337,6 @@ test("3D: the admin map opens the change dialog, and can go back to flat", () =>
   await p.focus('.fp-spot[data-key="outdoor1"]'); await p.keyboard.press("Enter"); await text(p, "#modal-bg", "O1"); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   await p.click("#btn-map3"); assert.ok(await p.locator('#map-grid-indoor [data-key="indoor2"]').isVisible()); assert.ok(await p.locator("#map3").isHidden());
 }));
+test("3D: morning, evening and night light all draw without errors", async () => {
+  for (const q of ["&day=6.5", "&day=17.5", "&night"]) await page3({ path: "/user/?gl" + q }, async (p, run) => { await put(p, "parking/indoor2", "1"); const i = await run(5); assert.ok(i.cars[1]); assert.ok(i.calls > 20); });
+});
