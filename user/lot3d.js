@@ -155,7 +155,7 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
   // ── 鏡頭：拖曳轉動、雙指或 Ctrl＋滾輪縮放，放手後順順停下 ──
   const HOME = { az: 0, el: 52, zoom: 1 }, V = { az: 0, el: 52, zoom: 1, x: 0, z: 0 }, want = { ...V }; let dist = 40, tour = null, hoverX = 0, hoverY = 0, user = false;
   const cv = new T.Vector3(), dirOf = (az, el, o = new T.Vector3()) => o.set(Math.sin(az * Math.PI / 180) * Math.cos(el * Math.PI / 180), Math.sin(el * Math.PI / 180), Math.cos(az * Math.PI / 180) * Math.cos(el * Math.PI / 180));
-  const MID = new T.Vector3(0, .3, .8), corners = []; for (const x of [-6.1, 6.1]) for (const [y, z] of [[0, -8.9], [3.3, -8.9], [0, 10.9], [1.6, 10.4]]) corners.push(new T.Vector3(x, y, z));
+  const MID = new T.Vector3(0, .3, .8), corners = []; for (const x of [-6.1, 6.1]) for (const [y, z] of [[0, -8.9], [3.3, -8.9], [-.7, 11.4], [1.6, 10.4]]) corners.push(new T.Vector3(x, y, z));
   function fit() {      // 整個停車場剛好放進畫面，並放在正中間
     const d = dirOf(HOME.az, HOME.el); let lo = 10, hi = 160; MID.set(0, .3, .8);
     for (let n = 0; n < 48; n++) { const m = (lo + hi) / 2; cam.position.copy(MID).addScaledVector(d, m); cam.lookAt(MID); cam.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; corners.forEach(c => { cv.copy(c).project(cam); x0 = Math.min(x0, cv.x); x1 = Math.max(x1, cv.x); y0 = Math.min(y0, cv.y); y1 = Math.max(y1, cv.y); });
@@ -264,7 +264,9 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
   const ro = new ResizeObserver(size), io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(4000); });
   stage.appendChild(canvas); size(); ro.observe(canvas); io.observe(canvas);
 
-  const api = { update, wake, canvas,
+  // 著色器在背景編好再上場，換成立體畫面時才不會頓一下
+  const ready = gl.compileAsync ? Promise.race([gl.compileAsync(scene, cam).catch(() => {}), new Promise(f => setTimeout(f, 4000))]) : Promise.resolve();
+  const api = { update, wake, canvas, ready,
     aim: k => { if (!tour) aim(k || (route && route.k)); }, hover: k => { hover = k ? keys.indexOf(k) : null; wake(3000); },
     reset() { user = false; Object.assign(want, HOME); aim(route && route.k); onView(false); },
     rect(k) { const b = bays[keys.indexOf(k)], r = canvas.getBoundingClientRect(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const x of [-1.3, 1.3]) for (const z of [-2.6, 2.9]) { b.g.localToWorld(cv.set(x, .1, z)).project(cam); const X = r.left + (cv.x + 1) / 2 * r.width, Y = r.top + (1 - cv.y) / 2 * r.height; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } return new DOMRect(x0, y0, x1 - x0, y1 - y0); },
