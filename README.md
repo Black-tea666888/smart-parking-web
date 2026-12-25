@@ -44,6 +44,7 @@ Two ESP32 boards (indoor and outdoor) push spot status to **Firebase Realtime Da
 
 <p align="center"><img src="docs/lot3d.gif" width="620" alt="3D lot: cars drive in and out, then a guided drive to spot I2"></p>
 
+- **One main card at a time**: take me to the best spot, walk-through directions while driving, my car once parked, or a notification when the lot is full. Everything fits the first phone screen
 - **Live 3D lot** (WebGL): cars drive in and out as the sensors change, the load plate sinks under the car, and drag or pinch turns the view. Free, in-use, held and maintenance spots differ in shape as well as color. Weak devices and reduced-data mode get a lighter view, and there is a flat view in the settings
 - **Status bar with one segment per spot**, so you can see where the free ones are at a glance
 - **Suggested spot**: one tap picks the best free spot, plays the drive there from the driver's seat, then shows the route

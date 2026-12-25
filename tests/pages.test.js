@@ -280,6 +280,18 @@ for (const [name, o, act] of [["user", {}], ["user settings", {}, p => p.click("
     assert.deepEqual(await p.evaluate(async () => (await axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(" ")).join(", ")}`)), []);
   }));
 
+test("user: one main card at a time, and it fits the first screen", async () => {
+  for (const [size, storage] of [[{ width: 360, height: 640 }], [{ width: 360, height: 640 }, { sp_flat: "1" }], [{ width: 375, height: 667 }], [{ width: 390, height: 844 }]]) await page({ size, storage }, async p => {
+    const seen = () => p.evaluate(() => ["endGuide", "pick", "mine"].filter(i => !document.getElementById(i).hidden)), fits = id => p.evaluate(id => document.querySelector(id).getBoundingClientRect().bottom <= document.querySelector(".dock .in").getBoundingClientRect().top, id);
+    await text(p, "#pickTitle", "帶我去這格"); await text(p, "#pickSub", "左手邊第 2 格"); assert.deepEqual(await seen(), ["pick"]); assert.ok(await fits("#pick")); assert.ok(await fits("#quick"), `hold button hidden at ${size.width}x${size.height}`);
+    await p.click("#qHold"); await p.waitForSelector("#hold:not([hidden])"); assert.deepEqual(await seen(), ["endGuide"]); await text(p, "#egHow", "進入口直走，左手邊第 2 格"); assert.ok(await fits("#endGuide")); assert.equal(await p.getAttribute("#quick", "hidden"), "");
+    await put(p, "parking/indoor2", "1"); await p.waitForTimeout(600); assert.deepEqual(await seen(), ["mine"]); assert.ok(await fits("#mine"));
+    await p.click("#mineGo"); await text(p, "#endGuideT", "帶你回到 I2"); assert.deepEqual(await seen(), ["endGuide"]);
+  });
+});
+test("user: choosing near the entrance changes the suggestion and is remembered", () => page({}, async p => {
+  await text(p, "#pickId", "I2"); await p.click("#qPref"); await text(p, "#pickId", "O1"); await text(p, "#pickSub", "右手邊第 1 格"); await p.reload(); await text(p, "#pickId", "O1");
+}));
 test("user: double taps and a damaged saved record do no harm", async () => {
   await page({}, async p => {
     await text(p, "#pickId", "I2"); await p.click('#list [data-k="indoor3"]'); await p.evaluate(() => { const b = document.querySelector("#sPark"); b.click(); b.click(); });
