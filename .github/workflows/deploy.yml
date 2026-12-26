@@ -13,7 +13,7 @@ jobs:
       matrix:
         include:
           - { browser: chromium, os: ubuntu-latest }
-          - { browser: webkit, os: macos-latest }   # Safari's engine, for iPhone and iPad
+          - { browser: webkit, os: ubuntu-latest }   # Safari's engine, for iPhone and iPad
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
