@@ -178,6 +178,12 @@ main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; display: grid;
 .fold > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border: solid var(--ink-3); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .fold[open] > summary::after { transform: rotate(225deg); }
 .fold[open] { padding-bottom: 22px; }
+/* 新增授權是這頁最常做的事：做成一眼看得到的按鈕 */
+#form-box:not([open]) { padding: 0; background: var(--brand); border-color: var(--brand); }
+#form-box:not([open]) > summary { justify-content: center; border-radius: inherit; } #form-box:not([open]) > summary::after { display: none; }
+#form-box:not([open]) > summary::before { content: "+"; font-size: 26px; font-weight: 500; line-height: 1; color: #1F2933; } #form-box:not([open]) .card-title { color: #1F2933; font-size: 18px; }
+.chip-btn.extend { background: var(--brand); border-color: var(--brand); color: #1F2933; }
+.toast-undo { pointer-events: auto; margin: -8px -10px -8px 10px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: #F5B700; color: #1F2933; font: inherit; font-weight: 700; cursor: pointer; }
 .fold > summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; border-radius: 8px; }
 .card-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
 .card-title { font-size: 16px; font-weight: 800; }
@@ -467,13 +473,14 @@ $('modal-ok').addEventListener('click', () => closeModal(true));
 $('modal-cancel').addEventListener('click', () => closeModal(false));
 $('modal-bg').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal-bg').classList.contains('hidden')) closeModal(false); });
-function toast(msg, type = 'info') {
+function toast(msg, type = 'info', undo) {
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
   el.textContent = msg;
+  if (undo) { const b = document.createElement('button'); b.className = 'toast-undo'; b.textContent = '復原'; b.onclick = () => { el.remove(); undo(); }; el.appendChild(b); }
   $('toast-wrap').appendChild(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
-  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3200);
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, undo ? 7000 : 3200);
 }
 
 /* ── Dark mode（與後台共用 localStorage.dark）──────────────────── */
@@ -673,12 +680,22 @@ function expTag(a) {
   const left = a.expires - Date.now();
   return `<span class="tag${left < 3 * 864e5 ? ' soon' : ''}">到期 ${fmtTime(a.expires).slice(0, 10)}</span>`;
 }
+// 已到期或 7 天內到期：排前面，並給一鍵延長
+const needsLook = a => typeof a.expires === 'number' && a.expires - Date.now() < 7 * 864e5 ? 1 : 0;
+async function extend(k) {
+  const a = entries[k]; if (!a || typeof a.expires !== 'number') return;
+  const d = new Date(Math.max(Date.now(), a.expires) + 30 * 864e5); d.setHours(23, 59, 59, 999);
+  const put = expires => set(ref(db, `access/${k}`), Object.assign({}, a, { expires, by: me, ts: serverTimestamp() })).then(() => writeLog('edit', a.email, a.role));
+  const fail = err => toast('儲存失敗：' + (err.code || err.message), 'err');
+  try { await put(d.getTime()); } catch (err) { return fail(err); }
+  toast(`${a.email} 延長到 ${fmtTime(d.getTime()).slice(0, 10)}`, 'ok', () => entries[k] && entries[k].expires === d.getTime() ? put(a.expires).then(() => toast('已復原', 'ok'), fail) : toast('狀態又變了，沒有復原'));
+}
 function renderList() {
   const list = $('list');
   if (!me) return;
   const q = $('q').value.trim().toLowerCase();
   const rank = { owner: 0, admin: 1, custom: 2 };
-  const keys = Object.keys(entries).sort((a, b) =>
+  const keys = Object.keys(entries).sort((a, b) => needsLook(entries[b]) - needsLook(entries[a]) ||
     (rank[entries[a].role] ?? 3) - (rank[entries[b].role] ?? 3) || String(entries[a].email).localeCompare(String(entries[b].email)));
   $('count').textContent = `共 ${keys.length + 1} 人`;
   const shown = keys.filter(k => !q || String(entries[k].email).includes(q) || String(entries[k].note || '').toLowerCase().includes(q));
@@ -704,6 +721,7 @@ function renderList() {
           <div class="it-meta">${seen}</div>
         </div>
         <div class="it-act">
+          ${needsLook(a) ? `<button class="chip-btn extend" type="button" data-ext="${esc(k)}">延長 30 天</button>` : ''}
           <button class="chip-btn" type="button" data-edit="${esc(k)}">編輯</button>
           <button class="chip-btn danger" type="button" data-del="${esc(k)}">移除</button>
         </div>
@@ -723,6 +741,7 @@ function renderLog() {
 }
 $('list').addEventListener('click', async e => {
   const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+  const ex = e.target.closest('[data-ext]'); if (ex) { ex.disabled = true; await extend(ex.dataset.ext); renderList(); return; }
   if (ed) startEdit(ed.dataset.edit);
   if (!del) return;
   const k = del.dataset.del, a = entries[k];

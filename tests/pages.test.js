@@ -116,6 +116,18 @@ test("back button closes the open panel first, then leaves", async () => {
   });
   await page(admin, async p => { await ready(p); await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.waitForTimeout(300); await p.goBack(); await p.waitForFunction(() => document.querySelector("#modal-bg").classList.contains("hidden")); });
 });
+test("admin: the to-do card lists what needs work, opens it, and does not claim all is well when blind", () => page(admin, async p => {
+  await ready(p); await text(p, "#todo", "維修中"); assert.equal(await p.locator("#todo .todo-row").count(), 1);
+  await put(p, "admin/weightThreshold", 500); await put(p, "sensors", { indoor1: 1300, indoor2: 860, indoor4: 1400, outdoor2: 1200 }); await text(p, "#todo", "顯示空位，卻壓著 860");
+  assert.equal(await p.locator("#todo .todo-row").first().getAttribute("data-todo"), "indoor2"); await p.click('#todo [data-todo="indoor2"]'); await text(p, "#modal-bg", "I2"); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  await put(p, "sensors", { indoor2: 0 }); await put(p, "admin/disabled", null); await text(p, "#todo", "一切正常");
+  await put(p, "device/lastSeen", Date.now() - 60000); await text(p, "#todo", "現在無法判斷");
+}));
+test("owner: extends an expired person by 30 days, and can take it back", () => page({ path: "/owner/", init: { __signedIn: OWNER } }, async p => {
+  await p.waitForSelector("[data-ext]"); const exp = () => p.evaluate(() => __fb.db.access["old@example,com"]), was = await exp(); assert.equal(await p.locator("[data-ext]").count(), 1);
+  await p.click("[data-ext]"); await p.waitForSelector(".toast-undo"); const now = await exp(); assert.ok(now.expires > Date.now() + 29 * 864e5 && now.role === was.role && now.email === was.email); assert.equal(await p.locator("[data-ext]").count(), 0);
+  await p.click(".toast-undo"); await p.waitForSelector("[data-ext]"); assert.equal((await exp()).expires, was.expires);
+}));
 test("admin: a change can be undone, unless the spot changed again", () => page(admin, async p => {
   await ready(p); const go = async () => { await p.click('.spot-card[data-key="indoor2"] .btn-manage'); await p.click("#modal-ok"); await p.waitForSelector(".toast-undo"); }, val = k => p.evaluate(k => k.split("/").reduce((o, x) => o?.[x], __fb.db), k);
   await go(); assert.equal(await val("parking/indoor2"), "1"); await p.click(".toast-undo"); await p.waitForTimeout(300); assert.equal(await val("parking/indoor2"), "0");
