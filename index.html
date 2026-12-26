@@ -581,6 +581,18 @@ canvas#usage-chart { width: 100%; height: 150px; display: block; cursor: crossha
   min-height: 240px;   /* 先留好位置，資料到了畫面才不會跳 */
 }
 
+/* ── 需要處理 ── */
+.todo { margin-bottom: 20px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+.todo-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 18px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+button.todo-row { cursor: pointer; transition: background .15s; } button.todo-row:active { background: var(--border); }
+@media (hover: hover) { button.todo-row:hover { background: color-mix(in srgb, var(--brand) 12%, transparent); } button.todo-row:hover .todo-go { transform: translateX(4px); } }
+.todo-row + .todo-row { border-top: 1px solid var(--border); }
+.todo-ic { flex: none; min-width: 44px; height: 36px; padding: 0 8px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; font-size: 16px; background: #F5B700; color: #1F2933; }
+.todo-row.bad .todo-ic { background: #C0362C; color: #fff; } .todo-row.calm .todo-ic { background: var(--border); color: var(--ink); } .todo-row.ok .todo-ic { background: #0B7A5F; color: #fff; }
+.todo-t { flex: 1; min-width: 0; } .todo-t b { display: block; font-size: 16px; } .todo-t span { font-size: 13px; color: var(--ink-2); }
+.todo-go { flex: none; font-size: 14px; font-weight: 700; color: var(--ink-2); transition: transform .2s; }
+.todo.wait .todo-ic { visibility: hidden; }
+
 /* ── Spot Card Redesign ─────────────────────────────────────────── */
 .spot-card {
   border-radius: var(--r-md);
@@ -1112,6 +1124,9 @@ select.log-sel, summary.log-sel { appearance: none; -webkit-appearance: none; pa
           <div class="ai-ans" id="ai-ans" aria-live="polite"></div>
         </div>
         </div>
+
+        <!-- 需要處理：先看這裡，沒事就一行「一切正常」 -->
+        <section class="todo wait" id="todo" aria-label="需要處理"><div class="todo-row"><span class="todo-ic"></span><span class="todo-t"><b>讀取中</b></span></div></section>
 
         <!-- Spots -->
         <div class="panel">
@@ -2101,7 +2116,7 @@ function tickFor() {
   });
 }
 function tickSync() {
-  tickFor();
+  tickFor(); renderTodo();
   if (!lastSyncTs) return;
   const el = document.getElementById('last-sync');
   const s  = Math.max(1, Math.floor((Date.now() - lastSyncTs) / 1000));
@@ -2414,7 +2429,38 @@ function renderLog() {
   }
 }
 
+// 需要處理：把散在各處的狀況收成一張清單，嚴重的在前面，一格只列一次，點了直接處理
+const enUI = () => window.SP_LANG === 'en';
+function durText(ms) { const m = Math.max(1, Math.floor(ms / 60000)), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return enUI() ? (d ? `${d} d ${h % 24} h` : h ? `${h} h ${m % 60} min` : `${m} min`) : d ? `${d} 天 ${h % 24} 小時` : h ? `${h} 小時 ${m % 60} 分` : `${m} 分鐘`; }
+function todoItems() {
+  const en = enUI(), now = Date.now() + srvSkew, out = [], add = (k, cls, title, sub) => { if (!out.some(x => x.k === k)) out.push({ k, cls, title, sub }); };
+  ALL.filter(k => S.unstable[k]).forEach(k => add(k, 'bad', en ? 'Sensor keeps switching' : '感測器一直跳動', en ? 'Changed over 5 times in 10 seconds' : '10 秒內變化超過 5 次'));
+  ALL.filter(aiWeightOff).forEach(k => { const w = Math.round(S.hw.weight[k]).toLocaleString('en-US');
+    add(k, 'bad', en ? 'Load does not match' : '重量和狀態不符', S.occupied[k] ? (en ? `Shows in use, but the load is only ${w}` : `顯示有車，重量卻只有 ${w}`) : (en ? `Shows free, but the load is ${w}` : `顯示空位，卻壓著 ${w}`)); });
+  ALL.forEach(k => { const e = S.lastEv && S.lastEv[k]; if (S.occupied[k] && !S.disabled[k] && e && e.occ && now - e.ts >= LONG_STAY) add(k, '', en ? 'Parked for a long time' : '停很久了', (en ? 'Parked ' : '已停 ') + durText(now - e.ts)); });
+  ALL.filter(k => S.disabled[k]).forEach(k => { const m = S.maintLog.find(x => x.key === k);
+    add(k, 'calm', en ? 'Under maintenance' : '維修中', m && m.on ? (en ? `Closed for ${durText(now - m.ts)}` : `已停用 ${durText(now - m.ts)}`) : (en ? 'Reopen it when the work is done' : '修好後記得恢復')); });
+  return out;
+}
+let todoAll = false;
+function renderTodo() {
+  const box = document.getElementById('todo'); if (!S.loaded) return;
+  const en = enUI(), all = todoItems(), blind = devOff() || !dbOnline && S.wasOnline, items = todoAll ? all : all.slice(0, 3);
+  const html = (items.length ? items.map(x => `<button type="button" class="todo-row ${x.cls}" data-todo="${x.k}"><span class="todo-ic">${label(x.k)}</span><span class="todo-t"><b>${x.title}</b><span>${x.sub}</span></span><span class="todo-go">${en ? 'Open' : '處理'} ›</span></button>`).join('')
+    + (all.length > items.length ? `<button type="button" class="todo-row" data-todo="all"><span class="todo-t">${en ? `${all.length - items.length} more` : `還有 ${all.length - items.length} 項`}</span><span class="todo-go">${en ? 'Show' : '展開'} ›</span></button>` : '')
+    // 感測器離線時不能說一切正常
+    : blind ? `<div class="todo-row calm"><span class="todo-ic">?</span><span class="todo-t"><b>${en ? 'Cannot tell right now' : '現在無法判斷'}</b><span>${en ? 'No live data from the sensors' : '收不到感測器的即時資料'}</span></span></div>`
+    : `<div class="todo-row ok"><span class="todo-ic">✓</span><span class="todo-t"><b>${en ? 'All good' : '一切正常'}</b><span>${en ? 'No spot needs attention' : '沒有需要處理的車位'}</span></span></div>`);
+  if (box._h === html) return;
+  const had = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.todo;      // 重畫後鍵盤焦點留在原本那項
+  box._h = html; box.classList.remove('wait'); box.innerHTML = html;
+  if (had && box.querySelector(`[data-todo="${had}"]`)) box.querySelector(`[data-todo="${had}"]`).focus();
+}
+document.getElementById('todo').addEventListener('click', e => { const b = e.target.closest('[data-todo]'); if (!b) return; if (b.dataset.todo === 'all') { todoAll = true; renderTodo(); } else manageSpot(b.dataset.todo); });
+
 function renderAlerts() {
+  renderTodo();
   const full   = S.loaded && !ALL.some(isFree);   // 維修中、保留中都不算空位
   const fullEl = document.getElementById('full-banner');
   fullEl.className   = 'banner' + (full ? ' show' : '');
