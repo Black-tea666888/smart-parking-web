@@ -5,7 +5,7 @@ let srv, br;
 before(async () => { srv = await serve(); br = await engine.launch(); });
 after(async () => { await br.close(); srv.close(); });
 const page = async (o, fn) => { const p = await open(br, srv.url, o); try { await fn(p); assert.deepEqual(p.errors, [], "page errors"); } finally { await p.context().close(); } };
-const text = (p, sel, want) => p.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [sel, want], { timeout: 5000 });
+const text = (p, sel, want) => p.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [sel, want], { timeout: chrome ? 5000 : 20000 });
 // Admin page: the numbers are public and can show just before sign-in finishes, so wait for both
 const ready = async p => { await text(p, "#kpi-free", "4"); await p.waitForSelector("#login-overlay", { state: "hidden" }); };
 const put = (p, k, v) => p.evaluate(([k, v]) => __fb.set(k, v), [k, v]);
@@ -32,8 +32,8 @@ test("user: opened offline shows the last data, then recovers by itself", async 
   const last = { v: { ...seed().parking, indoor2: "1" }, d: {}, t: Date.now() - 6e5 };
   await page({ blockSdk: true, storage: { sp_last: JSON.stringify(last) } }, async p => {
     await text(p, "#free", "4"); await text(p, "#stamp", "最後更新"); assert.ok(await p.isVisible("#offline"));
-    p.sdk.blocked = false; await p.evaluate(() => dispatchEvent(new Event("online")));
-    await text(p, "#stamp", "秒前更新"); await text(p, "#free", "4");
+    p.sdk.blocked = false; const t0 = Date.now(); await p.evaluate(() => dispatchEvent(new Event("online")));
+    await text(p, "#stamp", "秒前更新"); assert.ok(Date.now() - t0 < 10000, `back after ${Date.now() - t0} ms`); await text(p, "#free", "4");
     assert.equal(await p.isVisible("#offline"), false);
   });
 });
@@ -235,14 +235,14 @@ for (const [name, o] of Object.entries(PAGES)) for (const lang of ["zh", "en"]) 
     await p.waitForTimeout(500); await openAll(p);
     for (const tab of name === "admin" ? ["events", "map", "overview"] : [null]) {
       if (tab) await p.evaluate(t => document.querySelector(`.sb-item[data-tab="${t}"]`).click(), tab);
-      const r = await p.evaluate(() => {
+      const r = await p.evaluate(slack => {      // WebKit rounds fractional widths up by a pixel
         const bad = [], shown = [...document.querySelectorAll("[data-lang]")].filter(b => { const r = b.getBoundingClientRect(); return r.width && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
-        if (document.documentElement.scrollWidth > innerWidth) bad.push("wider than the screen by " + (document.documentElement.scrollWidth - innerWidth));
+        if (document.documentElement.scrollWidth > innerWidth + slack) bad.push("wider than the screen by " + (document.documentElement.scrollWidth - innerWidth));
         if (shown.length !== 1) bad.push("language buttons reachable: " + shown.length);
         for (const b of shown) { const a = b.getBoundingClientRect(); document.querySelectorAll("button,a,input").forEach(e => { if (e === b) return; const c = e.getBoundingClientRect(); if (c.width && getComputedStyle(e).visibility !== "hidden" && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1 && b.parentElement.contains(e)) bad.push("language button overlaps " + (e.id || e.className)); }); }
         const left = []; const w = document.createTreeWalker(document.body, 4); while (w.nextNode()) { const e = w.currentNode.parentElement; if (/[一-鿿]/.test(w.currentNode.nodeValue) && !e.closest("script,style,[data-lang]")) left.push(w.currentNode.nodeValue.trim()); }
         return { bad, left };
-      });
+      }, chrome ? 0 : 1);
       assert.deepEqual(r.bad, [], `${width}px ${tab || ""}`); if (lang === "en") assert.deepEqual(r.left, [], "untranslated");
     }
   });

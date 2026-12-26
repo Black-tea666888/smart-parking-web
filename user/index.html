@@ -1360,7 +1360,7 @@ async function connect(){
       render();
     }, () => { S.localFeed = true; });
     try { sessionStorage.removeItem("sp_retry"); } catch {}
-  } catch (e) { S.failed = S.dead = true; showLast(); render(); console.error(e); }
+  } catch (e) { S.failed = S.dead = true; showLast(); render(); console.error(e); setTimeout(revive, 2500); }
 }
 // 沒網路時打開，Firebase 程式載不進來：網路恢復後自動重新載入（連續失敗最多 5 次，免得一直重整）
 async function revive(){

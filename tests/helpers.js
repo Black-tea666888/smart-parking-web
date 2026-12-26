@@ -29,7 +29,7 @@ const seed = () => ({
 
 // opts: path, lang, size, storage (localStorage), init (values put on window), blockSdk
 async function open(browser, base, o = {}) {
-  const ctx = await browser.newContext({ viewport: o.size || { width: 1280, height: 800 }, hasTouch: !!o.touch, serviceWorkers: "block", timezoneId: "Asia/Taipei", locale: "zh-TW", reducedMotion: o.reduced ? "reduce" : null });
+  const ctx = await browser.newContext({ viewport: o.size || { width: 1280, height: 800 }, hasTouch: !!o.touch, serviceWorkers: "block", timezoneId: "Asia/Taipei", locale: "zh-TW", reducedMotion: o.reduced ? "reduce" : "no-preference" });
   const page = await ctx.newPage(); page.errors = [];
   page.on("pageerror", e => page.errors.push(String(e)));
   const sdk = { blocked: !!o.blockSdk };
