@@ -8,7 +8,13 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, os: ubuntu-latest }
+          - { browser: webkit, os: macos-latest }   # Safari's engine, for iPhone and iPad
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,10 +22,12 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
         working-directory: tests
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: tests
       - run: npm test
         working-directory: tests
+        env:
+          BROWSER: ${{ matrix.browser }}
 
   # Without the key nothing can be published, so the deploy job is skipped instead of showing as done
   key:

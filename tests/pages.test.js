@@ -1,8 +1,8 @@
 // Run: cd tests && npm install && npx playwright install chromium && npm test
 const { test, before, after } = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), path = require("path"), vm = require("vm");
-const { chromium } = require("playwright"), { serve, open, seed, OWNER } = require("./helpers");
+const pw = require("playwright"), ENGINE = process.env.BROWSER || "chromium", chrome = ENGINE === "chromium", engine = pw[ENGINE], { serve, open, seed, OWNER } = require("./helpers");
 let srv, br;
-before(async () => { srv = await serve(); br = await chromium.launch(); });
+before(async () => { srv = await serve(); br = await engine.launch(); });
 after(async () => { await br.close(); srv.close(); });
 const page = async (o, fn) => { const p = await open(br, srv.url, o); try { await fn(p); assert.deepEqual(p.errors, [], "page errors"); } finally { await p.context().close(); } };
 const text = (p, sel, want) => p.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [sel, want], { timeout: 5000 });
@@ -129,6 +129,7 @@ test("pages do not jump while loading, and do nothing when idle", async () => {
   for (const o of [{}, admin]) await page({ ...o, size: { width: 390, height: 844 } }, async p => {
     await p.addInitScript(() => { window.__cls = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) __cls += e.value; })).observe({ type: "layout-shift", buffered: true }); });
     for (let i = 0; i < 4; i++) { await p.reload(); await p.waitForTimeout(1500); const cls = await p.evaluate(() => __cls); assert.ok(cls < 0.05, `layout shift ${cls}`); }
+    if (!chrome) return;      // 這個計數只有 Chromium 有
     const c = await p.context().newCDPSession(p); await c.send("Performance.enable"); const styles = async () => (await c.send("Performance.getMetrics")).metrics.find(m => m.name === "RecalcStyleCount").value;
     const a = await styles(); await p.waitForTimeout(2000); const n = await styles() - a; assert.ok(n < 30, `${n} style updates in 2 s`);
   });
@@ -289,6 +290,12 @@ test("user: one main card at a time, and it fits the first screen", async () => 
     await p.click("#mineGo"); await text(p, "#endGuideT", "帶你回到 I2"); assert.deepEqual(await seen(), ["endGuide"]);
   });
 });
+test("user: with the sensor offline the buttons still fit and the advice is careful", async () => {
+  for (const size of [{ width: 375, height: 667 }, { width: 393, height: 720 }, { width: 393, height: 760 }, { width: 393, height: 844 }]) await page({ size }, async p => {
+    await text(p, "#pickId", "I2"); await put(p, "device/lastSeen", null); await p.waitForTimeout(500); assert.ok(await p.locator("#offline").isVisible()); await text(p, "#pickSub", "以現場為準");
+    assert.ok(await p.evaluate(() => document.querySelector("#quick").getBoundingClientRect().bottom <= document.querySelector(".dock .in").getBoundingClientRect().top), `${size.width}x${size.height}`);
+  });
+});
 test("user: choosing near the entrance changes the suggestion and is remembered", () => page({}, async p => {
   await text(p, "#pickId", "I2"); await p.click("#qPref"); await text(p, "#pickId", "O1"); await text(p, "#pickSub", "右手邊第 1 格"); await p.reload(); await text(p, "#pickId", "O1");
 }));
@@ -301,7 +308,7 @@ test("user: double taps and a damaged saved record do no harm", async () => {
 });
 
 // ── 3D scene (WebGL) ── ?gl lets it run on the software renderer that test machines have
-const page3 = async (o, fn) => { const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page3 = async (o, fn) => { const b = await engine.launch(chrome ? { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] } : {});
   try { const p = await open(b, srv.url, { path: "/user/?gl&day", gl: 1, size: { width: 390, height: 844 }, ...o }); if (o.admin3) { await ready(p); await p.click('.bn-item[data-tab="map"]'); } await p.waitForFunction(() => window.__lot3d && document.querySelector("#stage.gl, .floor-plan.on3"), null, { timeout: 30000 }); await p.evaluate(() => __lot3d.step(2, 10)); await fn(p, (sec, fps = 10) => p.evaluate(([s, f]) => { __lot3d.step(s, f); return __lot3d.info(); }, [sec, fps])); assert.deepEqual(p.errors, []); } finally { await b.close(); } };
 const spot = (p, k) => p.evaluate(k => { const r = __lot3d.rect(k); return [r.x + r.width / 2, r.y + r.height / 2]; }, k);
 test("3D: cars drive in and out with the sensors", () => page3({}, async (p, run) => {
@@ -327,7 +334,7 @@ test("3D: falls back to the simple view when the graphics chip gives up", () => 
   await p.evaluate(() => document.querySelector(".gl3").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext()); await p.waitForFunction(() => !document.querySelector("#stage").classList.contains("gl")); assert.equal(await p.locator(".gl3").count(), 0);
   await put(p, "parking/indoor2", "1"); await text(p, "#free", "3");
 }));
-test("3D: reduced motion changes at once, without animation", async () => { const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+test("3D: reduced motion changes at once, without animation", async () => { const b = await engine.launch(chrome ? { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] } : {});
   try { const p = await open(b, srv.url, { path: "/user/?gl", gl: 1, reduced: true }); await p.waitForFunction(() => window.__lot3d, null, { timeout: 30000 }); await put(p, "parking/indoor2", "1"); await p.click("#pick"); const i = await p.evaluate(() => { __lot3d.step(.1); return __lot3d.info(); }); assert.deepEqual(i.moving, []); assert.ok(i.cars[1] && !i.tour); assert.deepEqual(p.errors, []); } finally { await b.close(); } });
 test("3D: the admin map opens the change dialog, and can go back to flat", () => page3({ path: "/?gl", init: { __signedIn: OWNER }, admin3: 1 }, async (p, run) => {
   await put(p, "parking/indoor2", "1"); await run(5); assert.ok((await run(0)).cars[1]);
