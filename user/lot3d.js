@@ -295,8 +295,8 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
   canvas.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); user = true; tour = null; want.zoom = clamp(want.zoom * (1 + e.deltaY * .01), .45, 1.5); moved(); wake(); }, { passive: false });
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail(); });
 
-  function size() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; gl.setPixelRatio(ratio); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const wide = cam.aspect > 1.05;
-    const was = { ...HOME }; HOME.az = wide ? -26 : -7; HOME.el = wide ? 40 : 54; if (!user) { want.az += HOME.az - was.az; want.el += HOME.el - was.el; if (first) Object.assign(V, want); } fit(); wake(400); }
+  function size() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; gl.setPixelRatio(ratio); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const wide = clamp((cam.aspect - .9) / .55, 0, 1);
+    const was = { ...HOME }; HOME.az = -7 - 19 * wide; HOME.el = 54 - 14 * wide; if (!user) { want.az += HOME.az - was.az; want.el += HOME.el - was.el; if (first) Object.assign(V, want); } fit(); wake(400); }
   const ro = new ResizeObserver(size), io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(4000); });
   stage.appendChild(canvas); size(); ro.observe(canvas); io.observe(canvas);
 

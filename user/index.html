@@ -428,7 +428,6 @@
     body:not(.show) :is(.endguide,.pick,.quick,.hold-card,.mine-card){order:4} body:not(.show) .legend{order:5;margin-top:14px} body:not(.show) .stamp{order:6;text-align:center;margin-top:6px}
     body:not(.show) :is(.endguide,.pick,.mine-card,.hold-card){margin-top:6px} body:not(.show) .quick{margin-top:8px}
     body:not(.show) .sum .big{font-size:52px} body:not(.show) .sum .use{display:none} body:not(.show) .sum .lbl{padding:0}
-    body:not(.show) .bay{height:clamp(96px,14.4vh,150px)}
     /* 提示放上面，不擋住主卡的按鈕 */
     body:not(.show) .toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 66px)}
   }
@@ -541,7 +540,11 @@
   .dock button.on{background:var(--hair)}
   /* 螢幕矮的手機：停車場縮小一點，空位數字才不會被工具列擋住 */
   @media (max-width:759px) and (max-height:700px){ body:not(.show) .bay{height:92px;padding:6px 0 4px} body:not(.show) .bay .car{width:30px;height:52px} body:not(.show) .bay .pmark,body:not(.show) .bay .lock{height:50px;line-height:50px} body:not(.show) .yard{display:none} body:not(.show) .aisle{height:32px;margin:4px 0} }
-  @media (max-width:759px) and (min-height:501px) and (max-height:700px){ body:not(.show) .bay{height:clamp(68px,calc(50vh - 252px),92px);padding:3px 0 1px} body:not(.show) .bay .car{width:22px;height:38px} body:not(.show) .bay :is(.pmark,.lock){height:34px;line-height:34px;font-size:22px} body:not(.show) .ground{font-size:18px} body:not(.show) .top{padding-block:8px 4px} body:not(.show) :is(.endguide,.pick){padding-block:10px} body:not(.show) .mine-card{padding-block:8px;gap:6px 12px} body:not(.show) .mine-card .id{font-size:32px} body:not(.show) .mine-card :is(.go,.ghost){min-height:44px} }
+  @media (max-width:759px) and (min-height:501px) and (max-height:700px){ body:not(.show) .bay{padding:3px 0 1px} body:not(.show) .bay .car{width:22px;height:38px} body:not(.show) .bay :is(.pmark,.lock){height:34px;line-height:34px;font-size:22px} body:not(.show) .ground{font-size:18px} body:not(.show) .top{padding-block:8px 4px} body:not(.show) :is(.endguide,.pick){padding-block:10px} body:not(.show) .mine-card{padding-block:8px;gap:6px 12px} body:not(.show) .mine-card .id{font-size:32px} body:not(.show) .mine-card :is(.go,.ghost){min-height:44px} }
+  /* 停車場的高度跟著看得到的畫面走（iPhone 的網址列會吃掉一截，所以用 svh）；出現離線紅條時再讓一點 */
+  @media (max-width:759px) and (min-height:501px){ body:not(.show) .bay{height:clamp(48px,calc(50vh - 252px - var(--cut,0px)),122px);height:clamp(48px,calc(50svh - 252px - var(--cut,0px)),122px)} body.off{--cut:27px} }
+  @media (max-width:759px) and (min-height:701px){ body{--cut:26px} body.off{--cut:58px} }
+  .quick.hold-place{visibility:hidden} .pick .t{min-height:49px;display:flex;flex-direction:column;justify-content:center}
   /* 手機橫放：停車場縮到一個畫面內，工具列變成細長一條 */
   @media (min-width:600px) and (max-height:500px){
     body:not(.show) .cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);display:grid;gap:22px}
@@ -625,7 +628,7 @@
     <span class="t"><b id="pickTitle">讀取中</b><span id="pickSub"></span></span>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </button>
-  <div class="quick" id="quick" hidden>
+  <div class="quick hold-place" id="quick">
     <button id="qHold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>保留 10 分鐘</span></button>
     <button id="qPref"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg><span id="qPrefT"></span></button>
   </div>
@@ -881,6 +884,7 @@ function render(){
 
   tween($("free"), S.loaded ? free.length : null);
   $("offline").hidden = !(S.loaded && ((!S.online && (S.wasOnline || S.stale)) || dOff));   // 剛開啟、還在連線時不算中斷，免得提示閃一下把畫面往下推
+  document.body.classList.toggle("off", !$("offline").hidden);
   $("offline").textContent = !S.online ? "連線中斷，畫面是最後收到的資料，恢復後會自動更新"
     : S.devSeen ? `感測器離線（最後回報 ${hm(S.devSeen)}），車位狀態可能不是最新，恢復後會自動更新` : "感測器尚未連線，車位狀態可能不是最新";
   const isFull = S.loaded && !free.length;
@@ -902,12 +906,12 @@ function render(){
   document.querySelectorAll(".bay").forEach(b => { b.classList.toggle("best", b.dataset.k === pick && !S.route); if (!S.route) b.classList.remove("target"); });   // 建議的那格燈光會呼吸
   $("pickId").textContent = !S.loaded ? "–" : pick ? label(pick) : "滿";
   $("pickTitle").textContent = !S.loaded ? (S.failed ? "無法連線" : S.noData ? "還沒有車位資料" : "讀取中") : held ? "帶我去保留的車位" : pick ? "帶我去這格" : S.alert ? "空出來會通知你" : "空出來通知我";
-  $("pickSub").textContent = !S.loaded ? (S.failed ? "請檢查網路後重新整理" : S.noData ? "感測器回報後會自動顯示" : "") : pick ? howTo(pick, true)
+  $("pickSub").textContent = !S.loaded ? (S.failed ? "請檢查網路後重新整理" : S.noData ? "感測器回報後會自動顯示" : "") : pick ? howTo(pick, true) + (dOff ? window.SP_LANG === "en" ? ", check on site" : "・以現場為準" : "")
     : (() => { const n = nextFree(); if (n) return n > Date.now() ? `目前客滿，約 ${hm(n)} 會空出` : "目前客滿，隨時會空出"; return S.avgStay ? `目前客滿，平均每台停 ${mins(S.avgStay)} 分鐘` : "目前客滿"; })();
   // 主卡只留一張：導引中看導引，車停好了看我的車，其他時候才推薦車位
   pe.hidden = !!S.route || !!S.mine && !held;
   const canHold = S.loaded && !held && !S.mine && !!S.writeHold && status(S.guide || pick || KEYS[0]) === "free" && !!(S.guide || pick);
-  $("qHold").hidden = !canHold; $("qPref").hidden = !(S.loaded && pick) || pe.hidden || !!held; $("quick").hidden = $("qHold").hidden && $("qPref").hidden;
+  $("qHold").hidden = !canHold; $("qPref").hidden = !(S.loaded && pick) || pe.hidden || !!held; if (S.loaded || S.failed || S.noData) { $("quick").classList.remove("hold-place"); $("quick").hidden = $("qHold").hidden && $("qPref").hidden; } else $("qHold").hidden = $("qPref").hidden = false;   // 讀取中先佔好位置，按鈕出現時畫面才不會跳
   $("qPrefT").textContent = S.near ? "離入口近優先" : "有雨棚優先";
 
   $("hold").hidden = !held;
@@ -1356,16 +1360,19 @@ async function connect(){
       render();
     }, () => { S.localFeed = true; });
     try { sessionStorage.removeItem("sp_retry"); } catch {}
-  } catch (e) { S.failed = S.dead = true; showLast(); render(); console.error(e); }
+  } catch (e) { S.failed = S.dead = true; showLast(); render(); console.error(e); setTimeout(revive, 2500); }
 }
-// 沒網路時打開，Firebase 程式載不進來：網路恢復後自動重新載入（連續失敗最多 5 次，免得一直重整）
+// 沒網路時打開，Firebase 程式載不進來：網路恢復後自動重連。
+// 先在原頁再連，不行才重新整理（最多 2 次，免得一直重整），之後每 15 秒在原頁再試，不放棄
 async function revive(){
   if (!S.dead || navigator.onLine === false) return;
-  let n = 0; try { n = +sessionStorage.getItem("sp_retry") || 0; } catch { return; }
-  if (n >= 5) return;
-  try { await fetch(SDK + "firebase-app.js", {mode:"no-cors", cache:"no-store"}); } catch { return; }
-  try { sessionStorage.setItem("sp_retry", n + 1); } catch { return; }
-  location.reload();
+  S.dead = false;      // 試的時候別重複進來
+  // Safari 會沿用剛才失敗的檔案，所以先強制重新下載這三個
+  try { await Promise.all(["app", "database", "app-check"].map(n => fetch(`${SDK}firebase-${n}.js`, {cache:"reload"}))); } catch { S.dead = true; return; }
+  let n = 9; try { n = +sessionStorage.getItem("sp_retry") || 0; } catch {}
+  if (S.fbApp || S.again && n < 2) { try { sessionStorage.setItem("sp_retry", n + 1); } catch {} if (n < 2) return location.reload(); }
+  if (S.fbApp) return;
+  S.again = true; S.failed = false; connect();
 }
 addEventListener("online", revive); setInterval(revive, 15000);
 function demo(){
