@@ -425,7 +425,7 @@
   @media (max-width:759px) and (min-height:501px){
     body:not(.show) .cols{display:flex;flex-direction:column} body:not(.show) :is(.colA,.colB){display:contents} body:not(.show) :is(.colA,.colB) > *{order:10}
     body:not(.show) .offline{order:0} body:not(.show) .sum{order:1;padding:8px 4px 0;align-items:center;gap:12px} body:not(.show) .segs{order:2;margin:10px 4px 6px} body:not(.show) .stage{order:3}
-    body:not(.show) :is(.endguide,.pick,.quick,.hold-card,.mine-card){order:4} body:not(.show) .colA > .legend{display:none} body:not(.show) .stamp{order:6;text-align:center;margin-top:6px}
+    body:not(.show) :is(.endguide,.pick,.quick,.hold-card,.mine-card,.riderow){order:4} body:not(.show) .colA > .legend{display:none} body:not(.show) .stamp{order:6;text-align:center;margin-top:6px}
     body:not(.show) :is(.endguide,.pick,.mine-card,.hold-card){margin-top:6px} body:not(.show) .quick{margin-top:8px}
     body:not(.show) .sum .big{font-size:52px} body:not(.show) .sum .use{display:none} body:not(.show) .sum .lbl{padding:0}
     /* 提示放上面，不擋住主卡的按鈕 */
@@ -512,6 +512,14 @@
   @media (max-width:759px),(max-height:500px){ body.tuck:not(.show) .dock{transform:translateY(calc(100% + 30px))} body.tuck:not(.show) .docktab{transform:translate(-50%,0);visibility:visible} }
   .help{width:min(440px,calc(100vw - 24px));max-height:min(84vh,720px);margin:auto;padding:22px;border:0;border-radius:24px;background:var(--surface);color:var(--text);overflow:auto} .help::backdrop{background:rgba(10,14,18,.55)}
   .help h2{margin:0 0 6px;font-size:20px;outline:0} .help h3{margin:18px 0 8px;font-size:14px;color:var(--muted);font-weight:700} .help .legend{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:16px;color:var(--text);margin:0;justify-content:initial} .help .legend span{gap:10px} .help .legend i{width:14px;height:14px}
+  .riderow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin-top:10px;padding:8px 14px;border-radius:16px;background:var(--surface);color:var(--text);text-align:left;box-shadow:inset 0 0 0 1px var(--hair)} .riderow svg{width:24px;height:24px;flex:none} .riderow .t{flex:1;min-width:0} .riderow b{display:block;font-size:16px} .riderow .t span{font-size:13px;color:var(--muted)} .riderow em{font-style:normal;font-size:14px;font-weight:700;color:var(--muted)} body.show .riderow{display:none}
+  .platetag{padding:5px 9px;border-radius:7px;background:#F7F9FA;color:#10161D;font:800 15px/1 var(--f-num);letter-spacing:.03em;box-shadow:inset 0 0 0 2px #1B2229;white-space:nowrap}
+  .ride canvas{display:block;width:100%;height:auto;margin:2px 0 4px;border-radius:16px;background:radial-gradient(ellipse at 50% 78%,var(--hair),transparent 62%)} .ride .fl{display:block;margin:14px 0 7px;font-size:14px;font-weight:700;color:var(--muted)}
+  .plateIn{width:100%;min-height:58px;border:2px solid #1B2229;border-radius:12px;background:#F7F9FA;color:#10161D;font:800 28px/1 var(--f-num);letter-spacing:.06em;text-align:center;text-transform:uppercase} .plateIn::placeholder{color:#A9B2BA} .plateIn.bad{border-color:#C0362C}
+  .ridehint{min-height:20px;margin:6px 2px 0;font-size:14px;color:var(--muted)} .ridehint.bad{color:var(--taken)}
+  .opts{display:flex;flex-wrap:wrap;gap:8px} .opts button{min-height:44px;padding:0 15px;border-radius:12px;font-size:15px;font-weight:700;color:var(--text);box-shadow:inset 0 0 0 1px var(--hair)} .opts button[aria-checked="true"]{background:var(--paint);color:#1F2933;box-shadow:none}
+  .opts.sw button{width:44px;padding:0;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)} .opts.sw button[aria-checked="true"]{background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 0 0 3px var(--surface),0 0 0 6px var(--paint)} .opts button:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+  .share{display:flex;gap:12px;align-items:flex-start;margin-top:18px;cursor:pointer} .share input{width:24px;height:24px;margin:1px 0 0;flex:none;accent-color:#C48F00} .share b{display:block;font-size:15px} .share span span{font-size:13px;line-height:1.5;color:var(--muted)}
   .help dl{margin:0;display:grid;gap:12px} .help dt{font-weight:700;font-size:16px} .help dd{margin:2px 0 0;font-size:14px;line-height:1.5;color:var(--muted)} .help .acts{display:flex;gap:10px;margin-top:22px} .help .acts button{flex:1;min-height:50px;border-radius:14px;font-size:16px;font-weight:700;box-shadow:inset 0 0 0 1px var(--hair)} .help .acts .y{background:var(--paint);color:#1F2933;box-shadow:none}
   .more > summary::after{content:"";width:8px;height:8px;margin-right:6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
   .more[open] > summary::after{transform:rotate(225deg) translate(-2px,-2px)}
@@ -583,6 +591,7 @@
 .ic{display:inline-block;vertical-align:-0.15em;flex:none}
 </style>
 <script src="/i18n.js"></script>
+<script src="/cars.js"></script>
 <script>window.ICON={building:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></svg>',tree:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-6"/><path d="M12 3l6 8h-3l4 5H5l4-5H6z"/></svg>',chart:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20V11M11 20V5M16 20v-6"/></svg>',mic:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',send:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',speaker:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>',copy:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',download:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',logout:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H4"/></svg>',trash:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',wrench:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',car:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16v-5l2-5h10l2 5v5"/><path d="M3 16h18v3H3zM6 19v2M18 19v2"/></svg>',check:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',key:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',alert:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>'};</script>
 </head>
 <body>
@@ -590,7 +599,7 @@
   <div class="top">
     <div class="mark" aria-hidden="true">P</div>
     <h1><span class="t-long">雲端載重智慧車位偵測</span><span class="t-short">智慧車位</span></h1>
-    <button class="iconbtn" type="button" data-lang></button><div class="setwrap"><button class="iconbtn set" id="bSet" type="button" aria-label="設定" aria-expanded="false" aria-controls="setMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><div class="setmenu" id="setMenu" hidden><button id="b3d" type="button"><span>停車場畫面</span><b id="b3dV"></b></button><button id="bMode" type="button"><span>外觀</span><b id="bModeV"></b></button><button id="bBig" type="button" aria-pressed="false"><span>文字大小</span><b id="bBigV">標準</b></button><button class="showonly" id="bSound" type="button" aria-pressed="false"><span>音效</span><b id="bSoundV">關</b></button></div></div>
+    <button class="iconbtn" type="button" data-lang></button><div class="setwrap"><button class="iconbtn set" id="bSet" type="button" aria-label="設定" aria-expanded="false" aria-controls="setMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><div class="setmenu" id="setMenu" hidden><button id="bRide" type="button"><span>我的車</span><b id="bRideV"></b></button><button id="b3d" type="button"><span>停車場畫面</span><b id="b3dV"></b></button><button id="bMode" type="button"><span>外觀</span><b id="bModeV"></b></button><button id="bBig" type="button" aria-pressed="false"><span>文字大小</span><b id="bBigV">標準</b></button><button class="showonly" id="bSound" type="button" aria-pressed="false"><span>音效</span><b id="bSoundV">關</b></button></div></div>
     <div class="live" id="live"><i></i><span id="liveText">連線中</span></div>
     <button class="installbtn" id="installBtn" hidden>安裝</button>
     <span class="clock showonly" id="clock"></span><button class="fsbtn showonly" id="fsBtn" hidden>全螢幕</button>
@@ -647,6 +656,7 @@
     <button id="qHold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>保留 10 分鐘</span></button>
     <button id="qPref"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg><span id="qPrefT"></span></button>
   </div>
+  <button class="riderow" id="rideRow" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M6 17v2M18 17v2M4 13l2-6h12l2 6v4H4z"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg><span class="t"><b id="rideT"></b><span id="rideS"></span></span><span class="platetag" id="rideP" hidden></span><em id="rideE"></em></button>
   <div class="aiRow"><form class="aiAsk" id="aiAsk"><input id="aiQ" maxlength="200" placeholder="問 AI：哪格有雨棚？" enterkeyhint="send" autocomplete="off" aria-label="問 AI 問題"><button type="button" class="aiMic" id="aiMic" aria-label="語音提問"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" id="aiAskBtn" aria-label="送出問題"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><div class="aiChips" id="aiChips" hidden></div><div class="aiAns" id="aiAns" aria-live="polite"></div></div>
   <div class="navrow" id="navRow"><a id="navApple" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>導航到停車場</a><a id="navGoogle" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>導航到停車場</a></div>
 
@@ -693,10 +703,21 @@
   <h3>燈號</h3>
   <div class="legend"><span><i class="f"></i>空位</span><span><i class="t"></i>有車</span><span><i class="h"></i>保留</span><span><i class="o"></i>維修</span></div>
   <h3>操作停車場</h3>
-  <dl><div><dt>點車位</dt><dd>看狀態、畫路線，空位可以保留 10 分鐘</dd></div><div><dt>左右滑</dt><dd>轉動停車場</dd></div><div><dt>兩指開合</dt><dd>放大縮小</dd></div></dl>
+  <dl><div><dt>點車位</dt><dd>看狀態、畫路線，空位可以保留 10 分鐘</dd></div><div><dt>設定我的車號</dt><dd>選好車型和顏色，停車場裡的車就會變成你的車</dd></div><div><dt>左右滑</dt><dd>轉動停車場</dd></div><div><dt>兩指開合</dt><dd>放大縮小</dd></div></dl>
   <h3>收起來的東西在這裡</h3>
   <dl><div><dt>工具列</dt><dd>往下滑會收起。點畫面底部的「工具」就會回來</dd></div><div><dt>雨棚</dt><dd>收起來才看得到後排的車。點「雨棚已收起」可以放下</dd></div><div><dt>車位清單、尖峰時段</dt><dd>點標題展開，再點一次收起</dd></div></dl>
   <div class="acts"><button type="button" id="helpTour">看一次教學</button><button type="button" class="y" id="helpOk">知道了</button></div>
+</dialog>
+<dialog class="help ride" id="ride" aria-labelledby="rideH">
+  <h2 id="rideH" tabindex="-1" autofocus>我的車</h2>
+  <canvas id="ridePic" width="640" height="300" aria-hidden="true"></canvas>
+  <label class="fl" for="rideIn">車號</label>
+  <input id="rideIn" class="plateIn" maxlength="9" placeholder="ABC-1234" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-describedby="rideHint">
+  <p class="ridehint" id="rideHint" aria-live="polite"></p>
+  <div class="fl" id="rideTL">車型</div><div class="opts" id="rideTypes" role="radiogroup" aria-labelledby="rideTL"></div>
+  <div class="fl" id="rideCL">顏色</div><div class="opts sw" id="rideColors" role="radiogroup" aria-labelledby="rideCL"></div>
+  <label class="share"><input type="checkbox" id="rideShare" checked><span><b>停車時讓管理員看到車號</b><span>其他人只會看到車型和顏色。開走後就不再顯示</span></span></label>
+  <div class="acts"><button type="button" id="rideDel">刪除</button><button type="button" class="y" id="rideSave">儲存</button></div>
 </dialog>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" inert role="dialog" aria-modal="true" aria-labelledby="sId">
@@ -749,11 +770,14 @@ const Q = new URLSearchParams(location.search), SHOW = Q.has("show") || location
 const S = {
   spots: Object.fromEntries(KEYS.map(k => [k, {occ:false, since:0}])),
   disabled:{}, loaded:false, online:false, lastSync:0, open:null,
-  alert: !!store.get("sp_alert"), near: !!store.get("sp_near"), mine: (m => m && KEYS.includes(m.key) ? m : null)(store.get("sp_mycar")),   // 壞掉的紀錄直接當作沒有
+  alert: !!store.get("sp_alert"), near: !!store.get("sp_near"), ride: (r => r && CARS && CARS.TYPES.includes(r.type) && CARS.COLORS.includes(r.color) ? r : null)(store.get("sp_ride")), looks: {}, mine: (m => m && KEYS.includes(m.key) ? m : null)(store.get("sp_mycar")),   // 壞掉的紀錄直接當作沒有
   events:[], arrive:new Set(), leave:new Set(), localFeed:false, guide:null, sound:false,
   log: Object.fromEntries(KEYS.map(k => [k, []])), hist: [], route:null, shownFree:null,
   reserve:{}, writeHold:null, stays:[], avgStay:null, seen:{}
 };
+// 我的車：存在這支手機；RID 是只有自己和管理員知道的憑證，用來證明「這筆是我寫的」
+const CARS = window.SP_CARS || null;
+const RID = store.get("sp_rid") || (() => { const id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, "0")).join(""); store.set("sp_rid", id); return id; })();
 const CID = store.get("sp_cid") || (() => { const id = Math.random().toString(36).slice(2, 10); store.set("sp_cid", id); return id; })();
 const HOLD_MS = 10 * 60 * 1000;
 // 保留時間一律用伺服器時間（手機時鐘快了或慢了，保留才不會失敗或倒數不準）
@@ -809,7 +833,7 @@ function applyParking(val){
     if (S.loaded && p.occ !== o) {
       if (o) S.arrive.add(k); else if (!off(k)) { freed.push(k); S.leave.add(k); }
       if (o) { const r = heldBy(k), mh = r && r.by === CID;
-        if (mh || k === S.guide) { S.mine = {key:k, ts:now}; store.set("sp_mycar", S.mine); if (mh && S.writeHold) S.writeHold(k, null);
+        if (mh || k === S.guide) { S.mine = {key:k, ts:now}; store.set("sp_mycar", S.mine); if (mh && S.writeHold) S.writeHold(k, null); sendRide(k);
           if (k === S.guide) setTimeout(endRoute, 0); $("ask").hidden = true;
           setTimeout(() => toast(`已停進 ${label(k)}，導引結束，位置記好了`), 300); } }
       else if (S.mine && S.mine.key === k) { $("askT").textContent = `${label(k)} 的車開走了，是你嗎？`; $("ask").hidden = false; }
@@ -945,7 +969,7 @@ function render(){
   if (!held) $("holdCd").dataset.until = "";
   if (held) { $("holdId").textContent = label(held); $("holdCd").dataset.until = heldBy(held).until; $("holdCd").textContent = mmss(heldBy(held).until - srvNow()); }
   $("mine").hidden = !S.mine || S.route === mineKey;
-  if (S.mine) { $("mineId").textContent = label(mineKey); $("mineWhen").textContent = `${hm(S.mine.ts)} 停入${Date.now() - S.mine.ts < 60000 ? "" : `・已停 ${since(S.mine.ts)}`}`; }
+  if (S.mine) { $("mineId").textContent = label(mineKey); $("mineWhen").textContent = (S.ride && S.ride.plate ? S.ride.plate + "・" : "") + `${hm(S.mine.ts)} 停入${Date.now() - S.mine.ts < 60000 ? "" : `・已停 ${since(S.mine.ts)}`}`; }
 
   $("bAlert").classList.toggle("on", S.alert);
   $("bAlert").setAttribute("aria-pressed", S.alert);
@@ -970,7 +994,7 @@ function render(){
   S.lastTop = tk;
 
   if (S.open) fillSheet();
-  feed3d();
+  rideRow(); feed3d();
   if (S.loaded && !document.body.classList.contains("ready")) setTimeout(() => document.body.classList.add("ready"), 1200);
   if (S.route) requestAnimationFrame(drawRoute);
   if (S.guide && ["off", "held"].includes(status(S.guide))) setTimeout(reroute, 0);
@@ -1121,6 +1145,48 @@ addEventListener("scroll", () => { const y = Math.max(0, scrollY); if ((y > last
   if (y < 12) tuck(!!S.route); else if (y - turnY > 24) tuck(true); else if (turnY - y > 40) tuck(false); }, {passive:true});
 smallView.addEventListener("change", () => { document.querySelector(".dock").inert = document.body.classList.contains("tuck") && smallView.matches; });
 $("dockTab").onclick = () => { tuck(false); turnY = lastY; $("bAlert").focus({preventScroll:true}); };
+// ── 我的車 ──
+const look3 = r => r && { type: r.type, color: CARS.hex(r.color), plate: r.plate || "" };
+// 這格的車長怎樣：自己的車用自己的設定，別人的用他公開的車型和顏色
+function lookOf(k){
+  if (!CARS || !S.spots[k].occ) return null;
+  if (S.mine && S.mine.key === k && S.ride) return look3(S.ride);
+  const r = S.looks[k], e = S.lastEv && S.lastEv[k];
+  return CARS.fits(r, true, e && parseOcc(e.occ) ? e.ts : 0, srvNow()) ? look3({ type: r.type, color: r.color }) : null;
+}
+const sendRide = k => { if (S.ride && S.writeCar) S.writeCar(k, S.ride); };      // 停好時送出；離開時收回
+const dropRide = k => { if (S.ride && S.writeCar) S.writeCar(k, null); };
+function rideRow(){
+  if (!CARS) return; const en = window.SP_LANG === "en", r = S.ride; $("rideRow").hidden = !!S.mine; $("bRideV").textContent = r ? r.plate || CARS.name(r) : en ? "Set up" : "設定";
+  $("rideT").textContent = r ? CARS.name(r) : en ? "Add my car" : "設定我的車號"; $("rideS").textContent = r ? (en ? "Your car in the 3D lot" : "停車場裡會變成你的車") : en ? "The 3D car turns into yours" : "停車場裡的車會變成你的車型";
+  $("rideP").hidden = !(r && r.plate); $("rideP").textContent = r && r.plate || ""; $("rideE").textContent = r ? (en ? "Edit" : "修改") : "›";
+}
+let draft = null;
+function drawRide(){
+  const p = CARS.plate(draft.raw), g = CARS.guess(p), typed = draft.raw.trim() !== "", bad = typed && !p && draft.done;
+  $("rideHint").textContent = bad ? "車號格式不對，例如 ABC-1234 或 1234-AB" : g ? g.why : ""; $("rideHint").classList.toggle("bad", bad); $("rideIn").classList.toggle("bad", bad);
+  for (const [id, list, cur] of [["rideTypes", CARS.TYPES, draft.type], ["rideColors", CARS.COLORS, draft.color]]) { const box = $(id);
+    if (!box.children.length) { box.innerHTML = list.map(v => `<button type="button" role="radio" data-v="${v}"></button>`).join(""); [...box.children].forEach(b => { if (id === "rideTypes") b.textContent = CARS.typeName(b.dataset.v); else { b.style.setProperty("--c", "#" + CARS.hex(b.dataset.v).toString(16).padStart(6, "0")); b.setAttribute("aria-label", CARS.colorName(b.dataset.v)); } }); }
+    [...box.children].forEach(b => { const on = b.dataset.v === cur; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }); }
+  $("ridePic").hidden = !G3; if (G3) G3.portrait(look3({ type: draft.type, color: draft.color, plate: p }), $("ridePic"));
+}
+function openRide(){
+  if (!CARS) return; const r = S.ride || {}; draft = { raw: r.plate || "", type: r.type || "sedan", color: r.color || "white", own: !!S.ride, done: false };
+  $("rideIn").value = draft.raw; $("rideShare").checked = r.share !== false; $("rideDel").hidden = !S.ride; BACK.hold(); $("ride").showModal(); drawRide();
+}
+$("rideRow").onclick = openRide; $("bRide").onclick = () => { setMenu(false); openRide(); };
+$("rideIn").oninput = e => { draft.raw = e.target.value; draft.done = false; const g = CARS.guess(CARS.plate(draft.raw)); if (g && g.type && !draft.own) { draft.type = g.type; if (g.color) draft.color = g.color; } drawRide(); };
+$("rideIn").onchange = () => { draft.done = true; const p = CARS.plate(draft.raw); if (p) $("rideIn").value = draft.raw = p; drawRide(); };
+$("rideIn").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
+for (const [id, key] of [["rideTypes", "type"], ["rideColors", "color"]]) { $(id).onclick = e => { const b = e.target.closest("[data-v]"); if (b) { draft[key] = b.dataset.v; draft.own = true; drawRide(); } };
+  $(id).onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const l = [...$(id).children], n = l[(l.findIndex(b => b.tabIndex === 0) + d + l.length) % l.length]; n.click(); n.focus(); }; }
+$("rideSave").onclick = () => {
+  const p = CARS.plate(draft.raw); if (draft.raw.trim() && !p) { draft.done = true; drawRide(); $("rideIn").focus(); return; }
+  S.ride = { plate: p, type: draft.type, color: draft.color, share: $("rideShare").checked }; store.set("sp_ride", S.ride); $("ride").close(); if (S.mine) sendRide(S.mine.key); render();
+  const n = CARS.name(S.ride); toast(window.SP_LANG === "en" ? `Saved. Your car is now a ${n.toLowerCase().replace("suv", "SUV")}` : S.mine ? `已換成你的${n}` : `已儲存，停好後會變成你的${n}`);
+};
+$("rideDel").onclick = () => { if (S.mine) dropRide(S.mine.key); S.ride = null; store.set("sp_ride", null); $("ride").close(); render(); toast("已刪除車輛資料"); };
+$("ride").onclick = e => { if (e.target === $("ride")) $("ride").close(); };
 const setRoof = on => { $("bRoof").setAttribute("aria-pressed", !!on); if (G3) G3.roof(on); };
 $("bRoof").onclick = () => { const on = $("bRoof").getAttribute("aria-pressed") !== "true"; store.set("sp_roof", on || null); setRoof(on); };
 $("listBox").open = store.get("sp_list") ?? !smallView.matches;
@@ -1148,12 +1214,13 @@ $("pick").onclick = () => { const k = $("pick").dataset.pick; if (k) showRoute(k
 })();
 $("scrim").onclick = () => { if (Date.now() - S.openAt > 350) closeSheet(); };   // 點車位時手抖連點，不要一開就關
 $("sRoute").onclick = () => { const k = S.open; if (!k) return; closeSheet(); showRoute(k); };
-BACK(() => { if ($("help").open) { $("help").close(); return true; } if (S.open) { closeSheet(); return true; } if (!$("setMenu").hidden) { setMenu(false); return true; } });
+BACK(() => { if ($("ride").open) { $("ride").close(); return true; } if ($("help").open) { $("help").close(); return true; } if (S.open) { closeSheet(); return true; } if (!$("setMenu").hidden) { setMenu(false); return true; } });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("setMenu").hidden) { setMenu(false); $("bSet").focus(); } if (!$("coach").hidden) endCoach(); closeSheet(); } });
 $("sPark").onclick = () => {
   const k = S.open; if (!k) return;      // 連點兩下時，第二下面板已經關了
   const same = S.mine && S.mine.key === k;
-  S.mine = same ? null : {key:k, ts:Date.now()}; store.set("sp_mycar", S.mine);
+  if (S.mine) dropRide(S.mine.key);
+  S.mine = same ? null : {key:k, ts:Date.now()}; store.set("sp_mycar", S.mine); if (S.mine) sendRide(k);
   toast(same ? "已清除停車記錄" : `已記錄，你的車停在 ${label(k)}`);
   closeSheet(); render();
 };
@@ -1174,7 +1241,7 @@ $("holdCancel").onclick = () => { const k = myHold(); if (k && S.writeHold) canc
 // 2D／3D 切換（預設 3D，記住選擇）
 // 真正的 3D 場景（WebGL）：有空時才下載，載不到、太慢或裝置不支援就維持 CSS 版
 let G3 = null, G3tried = false;
-const feed3d = () => { if (G3) G3.update({ spots: KEYS.map(k => ({ k, s: status(k), mine: !!S.mine && S.mine.key === k })), route: S.route,
+const feed3d = () => { if (G3) G3.update({ spots: KEYS.map(k => ({ k, s: status(k), mine: !!S.mine && S.mine.key === k, look: lookOf(k) })), ride: S.ride && S.ride.type, mineText: S.ride && S.ride.plate, route: S.route,
   pin: S.route ? label(S.route) + (S.mine && S.mine.key === S.route ? (window.SP_LANG === "en" ? " your car" : " 你的車") : "") : "", night: SHOW || $("lot").classList.contains("night"), hour: Q.has("day") ? +Q.get("day") || 10 : new Date().getHours() + new Date().getMinutes() / 60 }); };
 function show3d(){
   const on = $("lot").classList.contains("d3"); $("stage").classList.toggle("gl", !!G3 && on); if (G3) G3.canvas.hidden = !on;
@@ -1195,7 +1262,7 @@ const set3d = on => { $("lot").classList.toggle("d3", on); $("b3dV").textContent
 set3d(!store.get("sp_flat"));
 $("b3d").onclick = () => set3d(!$("lot").classList.contains("d3"));
 $("endGuide").onclick = endRoute;
-$("askYes").onclick = () => { if (S.mine && S.route === S.mine.key) endRoute(); S.mine = null; store.set("sp_mycar", null); $("ask").hidden = true; toast("已清除停車記錄，一路順風"); render(); };
+$("askYes").onclick = () => { if (S.mine && S.route === S.mine.key) endRoute(); if (S.mine) dropRide(S.mine.key); S.mine = null; store.set("sp_mycar", null); $("ask").hidden = true; toast("已清除停車記錄，一路順風"); render(); };
 $("askNo").onclick = () => { $("ask").hidden = true; };
 // 展覽畫面不收合：移出 <details>，最近動態才能跟著剩下的高度縮
 if (SHOW) $("more").replaceWith(...$("more").querySelectorAll(":scope > div"));
@@ -1331,7 +1398,7 @@ setInterval(() => {
   hadHold = h || null;
   if (expired) render();
 }, 1000);
-$("mineClear").onclick = () => { S.mine = null; store.set("sp_mycar", null); render(); };
+$("mineClear").onclick = () => { if (S.mine) dropRide(S.mine.key); S.mine = null; store.set("sp_mycar", null); render(); };
 $("bCar").onclick = () => {
   if (S.mine) showRoute(S.mine.key);
   else toast("點選你停的車位，再按「我停在這格」");
@@ -1390,6 +1457,11 @@ async function connect(){
     onValue(ref(db, "reserve"), s => { S.reserve = s.val() || {}; render(); });
     // 取消保留＝寫入已過期的保留（by 不變），規則才能確認是本人取消；過期後任何人都能覆寫
     S.writeHold = (k, v) => set(ref(db, `reserve/${k}`), v || {until: 0, by: CID}).then(() => true, () => { toast(v ? "保留失敗，這格可能剛被別人保留或已有車" : "取消失敗，請檢查網路"); return false; });
+    // 我的車：完整資料寫到 cars/（只有管理員讀得到），車型和顏色另外寫一份到 looks/（大家看得到）。兩份一起寫，規則會核對
+    onValue(ref(db, "looks"), s => { S.looks = s.val() || {}; feed3d(); }, () => { S.looks = {}; });
+    S.writeCar = (k, r) => { const ts = serverTimestamp(), v = r ? { type: r.type, color: r.color, ts } : { off: true, ts };
+      return update(ref(db), { [`cars/${k}`]: { ...v, by: RID, ...(r && r.plate && r.share !== false ? { plate: r.plate } : {}) }, [`looks/${k}`]: v }).catch(e => console.info("cars", e.code || e.message)); };
+    if (S.mine && S.ride && S.spots[S.mine.key].occ) sendRide(S.mine.key);
     onValue(ref(db, ".info/serverTimeOffset"), s => { S.skew = s.val() || 0; });
     onValue(ref(db, "device/lastSeen"), s => { const v = s.val(); S.devSeen = typeof v === "number" ? v : null; if (devOff() !== !!S.devWasOff) render(); else stamp(); }, () => { S.devSeen = null; });
     onValue(ref(db, ".info/connected"), s => { const was = S.online; S.online = s.val() === true; if (S.online) S.wasOnline = true; render(); if (S.online && !was && S.loaded) resync(); });
@@ -1661,8 +1733,16 @@ const NAV_DEST = "臺中市北區三民路三段129號 國立臺中科技大學"
 (() => {
   const d = encodeURIComponent(NAV_DEST);
   const a = document.getElementById("navApple"), g = document.getElementById("navGoogle");
-  a.href = `https://maps.apple.com/?daddr=${d}&dirflg=d`;
-  g.href = `https://www.google.com/maps/dir/?api=1&destination=${d}&travelmode=driving`;
+  // 起點一律用使用者現在的位置（GPS）；拿不到定位時，地圖 App 會用它自己的目前位置
+  const link = o => {
+    const from = o ? `${o.lat},${o.lng}` : "";
+    a.href = `https://maps.apple.com/?${from ? `saddr=${from}&` : ""}daddr=${d}&dirflg=d`;
+    g.href = `https://www.google.com/maps/dir/?api=1${from ? `&origin=${from}` : ""}&destination=${d}&travelmode=driving`;
+  };
+  link(null);
+  // 先拿到位置再點，點下去時就直接帶著起點打開
+  const fresh = () => navigator.geolocation && navigator.geolocation.getCurrentPosition(p => link({ lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) }), () => {}, { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
+  fresh(); a.addEventListener("pointerdown", fresh); g.addEventListener("pointerdown", fresh);
   // 只留一個按鈕：Apple 裝置開 Apple 地圖，旁邊留文字連結給習慣用 Google 的人
   if (/iPhone|iPad|Macintosh/.test(navigator.userAgent)) { g.className = "alt"; g.textContent = "改用 Google 地圖"; } else a.remove();
 })();

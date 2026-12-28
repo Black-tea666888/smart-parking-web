@@ -581,6 +581,8 @@ canvas#usage-chart { width: 100%; height: 150px; display: block; cursor: crossha
   min-height: 240px;   /* 先留好位置，資料到了畫面才不會跳 */
 }
 
+.sc-car { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; font-size: 13px; color: var(--ink-2); } .sc-car[hidden] { display: none; }
+.platetag { padding: 4px 8px; border-radius: 6px; background: #F7F9FA; color: #10161D; font-size: 14px; font-weight: 800; letter-spacing: .03em; box-shadow: inset 0 0 0 2px #1B2229; white-space: nowrap; }
 /* ── 需要處理 ── */
 .todo { margin-bottom: 20px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
 .todo-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 18px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
@@ -969,6 +971,7 @@ select.log-sel, summary.log-sel { appearance: none; -webkit-appearance: none; pa
 @media (prefers-reduced-motion: reduce) { .modal { animation: none; } }
 </style>
 <script src="/i18n.js"></script>
+<script src="/cars.js"></script>
 <script>window.ICON={building:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></svg>',tree:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-6"/><path d="M12 3l6 8h-3l4 5H5l4-5H6z"/></svg>',chart:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20V11M11 20V5M16 20v-6"/></svg>',mic:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',send:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',speaker:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>',copy:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',download:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',logout:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H4"/></svg>',trash:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',wrench:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',car:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16v-5l2-5h10l2 5v5"/><path d="M3 16h18v3H3zM6 19v2M18 19v2"/></svg>',check:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',key:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',alert:'<svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>'};</script>
 </head>
 <body>
@@ -1335,6 +1338,7 @@ const S = {
   changeTimes:  Object.fromEntries(ALL.map(k=>[k,[]])),
   unstable:     Object.fromEntries(ALL.map(k=>[k,false])),
   spotHistory:  Object.fromEntries(ALL.map(k=>[k,[]])),
+  cars:         {},     // 車主的車：cars/<key> = {plate, type, color, by, ts}（只有管理者能讀）
   reserve:      {},     // 使用者保留：reserve/<key> = {until, by}
   // 預留給之後新增的硬體（目前 ESP32 沒上傳，有資料 AI 才會用）：
   // extra＝parking/ 裡畫面還沒設定的新車位、weight＝sensors/<key> 重量、thr＝admin/weightThreshold、dev＝device/ 其他欄位
@@ -1350,7 +1354,7 @@ let chartRange     = 24;   // 小時
 const flashKeys    = new Set();
 const mapFlashKeys = new Set();
 const logFilter    = { spots: new Set(), type: '' };   // spots 空集合 = 所有車位
-let   maintUnsub   = null;
+let   maintUnsub   = null, carsUnsub = null;
 let   devUnsub     = null;   // device/ 整個節點需要登入才能讀
 // 權限：業主固定信箱＋業主在 /owner/ 授權的 access/<信箱把 . 換成 ,> = {role: owner|admin|custom, perms}
 const OWNER_EMAIL  = 'lixiangsu6@gmail.com';
@@ -1619,6 +1623,8 @@ function showSession(user) {
       S.hw.dev = Object.fromEntries(Object.entries(snap.val() || {})
         .filter(([k, v]) => k !== 'lastSeen' && ['number', 'string', 'boolean'].includes(typeof v)).slice(0, 5));
     }, () => { S.hw.dev = {}; });
+    // 車主停好車後送來的車號、車型、顏色（只有管理者讀得到）
+    if (!carsUnsub) carsUnsub = onValue(ref(db, 'cars'), snap => { S.cars = snap.val() || {}; renderCars(); renderAlerts(); feedMap3(); }, () => { S.cars = {}; });
     pruneOld();
     if (S.signedInNow) toast(`登入成功，歡迎回來（${myAccess && ROLE_NAME[myAccess.role] || ''}）`, 'ok');
     emailEl.title = myAccess && myAccess.role === 'owner' && user.email.toLowerCase() !== OWNER_EMAIL ? '共同業主' : (myAccess && ROLE_NAME[myAccess.role]) || '';
@@ -1630,6 +1636,7 @@ function showSession(user) {
     document.getElementById('top-live-dot').style.display = 'none';
     if (maintUnsub) { maintUnsub(); maintUnsub = null; }
     if (devUnsub) { devUnsub(); devUnsub = null; }
+    if (carsUnsub) { carsUnsub(); carsUnsub = null; } S.cars = {}; renderCars();
     S.maintLog = []; S.hw.dev = {};
     myAccess = null; applyAccess();
     setRegMode(false);
@@ -1994,6 +2001,7 @@ onValue(ref(db, 'parking'), snap => {
       S.changeTimes[key].push(now);
       S.changeTimes[key] = S.changeTimes[key].filter(t => now-t <= 10000);
       S.unstable[key] = S.changeTimes[key].length >= 5;
+      if (!occ) forgetCar(key);
       flashKeys.add(key); mapFlashKeys.add(key); beep(occ ? 440 : 880);
       S.spotHistory[key].push({ts:now, occ});
       if (S.spotHistory[key].length > 15) S.spotHistory[key].shift();
@@ -2094,7 +2102,18 @@ function renderDevice() {
 // 每格「已停／已空多久」：依事件紀錄，紀錄和目前狀態對不上就不顯示；停超過 12 小時標成久停
 const LONG_STAY = 12 * 3600000;
 // 重量：ESP32 有上傳 sensors/<key> 才顯示；有門檻時畫出刻度，和車位狀態對不上就標出來
+// 這格現在停的是誰的車；紀錄比這次停入還舊就不算
+const CARS = window.SP_CARS || null;
+function carOf(k) { const e = S.lastEv && S.lastEv[k], r = S.cars[k]; return CARS && S.loaded && CARS.fits(r, S.occupied[k] && !S.disabled[k], e && e.occ ? e.ts : 0, Date.now() + srvSkew) ? r : null; }
+const carText = r => `${r.plate ? r.plate + ' ' : ''}${CARS.name(r)}`;
+function renderCars() {
+  document.querySelectorAll('[data-car]').forEach(el => { const r = carOf(el.dataset.car), h = r ? `${r.plate ? `<b class="platetag">${esc(r.plate)}</b>` : ''}<span>${esc(CARS.name(r))}</span>` : '';
+    if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } });
+}
+// 車開走後把車號從資料庫刪掉，不留紀錄
+function forgetCar(k) { if (S.cars[k]) update(ref(db), { [`cars/${k}`]: null, [`looks/${k}`]: null }).catch(err => console.info('cars', err.code || err.message)); }
 function tickWeight() {
+  renderCars();
   feedMap3();
   document.getElementById('map-sub').textContent = Object.keys(S.hw.weight).length ? '點車位可以更改狀態，數字是感測到的重量' : '點車位可以更改狀態';
   document.querySelectorAll('[data-w]').forEach(el => {
@@ -2290,6 +2309,7 @@ function buildCard(key) {
       </div>
       <div class="sc-pill">${status}</div>
       <div class="sc-for" data-for="${key}"></div>
+      <div class="sc-car" data-car="${key}" hidden></div>
       <div class="sc-w" data-w="${key}" hidden></div>
       ${unst ? '<div class="sc-unstable">不穩</div>' : ''}
     </div>
@@ -2324,7 +2344,8 @@ async function manageSpot(key) {
   if (!acts.length) { denied(dis ? 'maint' : 'parking'); return; }
   const now = dis ? '維修中' : occ ? '有車' : held ? `保留到 ${fmtTime(held).slice(0, 5)}` : '空位';
   S.managing = { key, sig: spotSig(key) };
-  const pick = await showModal(`車位 ${lbl}`, `目前：${now}`, { okLabel: acts[0][0], altLabel: acts[1] && acts[1][0] });
+  const car = carOf(key);
+  const pick = await showModal(`車位 ${lbl}`, `目前：${now}${car ? `\n${carText(car)}` : ''}`, { okLabel: acts[0][0], altLabel: acts[1] && acts[1][0] });
   S.managing = null;
   if (!pick || denied(dis || (pick === 'alt') || !can('parking') ? 'maint' : 'parking')) return;
   acts[pick === 'alt' ? 1 : 0][1]();
@@ -2438,7 +2459,7 @@ function todoItems() {
   ALL.filter(k => S.unstable[k]).forEach(k => add(k, 'bad', en ? 'Sensor keeps switching' : '感測器一直跳動', en ? 'Changed over 5 times in 10 seconds' : '10 秒內變化超過 5 次'));
   ALL.filter(aiWeightOff).forEach(k => { const w = Math.round(S.hw.weight[k]).toLocaleString('en-US');
     add(k, 'bad', en ? 'Load does not match' : '重量和狀態不符', S.occupied[k] ? (en ? `Shows in use, but the load is only ${w}` : `顯示有車，重量卻只有 ${w}`) : (en ? `Shows free, but the load is ${w}` : `顯示空位，卻壓著 ${w}`)); });
-  ALL.forEach(k => { const e = S.lastEv && S.lastEv[k]; if (S.occupied[k] && !S.disabled[k] && e && e.occ && now - e.ts >= LONG_STAY) add(k, '', en ? 'Parked for a long time' : '停很久了', (en ? 'Parked ' : '已停 ') + durText(now - e.ts)); });
+  ALL.forEach(k => { const e = S.lastEv && S.lastEv[k]; if (S.occupied[k] && !S.disabled[k] && e && e.occ && now - e.ts >= LONG_STAY) add(k, '', en ? 'Parked for a long time' : '停很久了', (en ? 'Parked ' : '已停 ') + durText(now - e.ts) + (carOf(k) && carOf(k).plate ? '・' + carOf(k).plate : '')); });
   ALL.filter(k => S.disabled[k]).forEach(k => { const m = S.maintLog.find(x => x.key === k);
     add(k, 'calm', en ? 'Under maintenance' : '維修中', m && m.on ? (en ? `Closed for ${durText(now - m.ts)}` : `已停用 ${durText(now - m.ts)}`) : (en ? 'Reopen it when the work is done' : '修好後記得恢復')); });
   return out;
@@ -2756,7 +2777,8 @@ function buildMapGrid(containerId, keys) {
 // 立體平面圖：第一次打開這個分頁才下載；不支援的裝置維持平面版，也不顯示切換鈕
 let M3 = null, m3tried = false, m3on = true; try { m3on = localStorage.getItem('adm_flat') !== '1'; } catch (e) {}
 function feedMap3() {
-  if (M3) M3.update({ night: true, route: null, pin: '', spots: ALL.map(k => ({ k, mine: false, s: !S.loaded ? 'wait' : S.disabled[k] ? 'off' : S.occupied[k] ? 'taken' : heldUntil(k) ? 'held' : 'free',
+  const look = k => { const r = carOf(k); return r && { type: r.type, color: CARS.hex(r.color), plate: r.plate || '' }; };
+  if (M3) M3.update({ night: true, route: null, pin: '', spots: ALL.map(k => ({ k, mine: false, look: look(k), s: !S.loaded ? 'wait' : S.disabled[k] ? 'off' : S.occupied[k] ? 'taken' : heldUntil(k) ? 'held' : 'free',
     w: S.loaded && !S.disabled[k] && S.hw.weight[k] !== undefined ? Math.round(S.hw.weight[k]).toLocaleString('en-US') : '', warn: S.loaded && aiWeightOff(k) })) });
 }
 function showMap3() {

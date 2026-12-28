@@ -97,7 +97,7 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
   sun.position.set(-9, 17, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
   Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 13, bottom: -13, near: 2, far: 45 }); scene.add(hemi, sun);
 
-  // ── 車：側面輪廓擠出，轎車、休旅車、掀背車三種，同款共用外形 ──
+  // ── 車：側面輪廓擠出，轎車、休旅車、掀背車、廂型車、貨卡、電動車，同款共用外形 ──
   const prof = (pts, w, bevel, ax) => { const s = new T.Shape(); s.moveTo(...pts[0]); pts.slice(1).forEach(p => s.lineTo(...p));
     if (ax) for (const x of [ax, -ax]) { s.lineTo(x + .43, .34); s.absarc(x, .34, .43, 0, Math.PI, false); }
     const g = new T.ExtrudeGeometry(s, { depth: w - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 14, bevelOffset: -bevel }); g.translate(0, 0, -(w - bevel * 2) / 2); return g; };
@@ -111,12 +111,24 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
   const SHAPES = [
     shape({ body: [[-2.12, .34], [-2.2, .62], [-2.14, .9], [-1.7, .98], [.95, .96], [1.75, .84], [2.14, .68], [2.2, .5], [2.14, .34]], gl: [[-1.85, .9], [-1.2, 1.4], [-.95, 1.45], [.05, 1.45], [.3, 1.4], [1.05, .9]], roof: [[-1.22, 1.4], [-.98, 1.49], [.08, 1.49], [.3, 1.4]], ax: 1.36, front: 2.2, back: -2.2, hy: .68, ty: .8, top: 1.45 }),
     shape({ body: [[-2.1, .34], [-2.2, .6], [-2.18, 1.02], [-2.0, 1.1], [1.0, 1.08], [1.85, .98], [2.14, .82], [2.2, .55], [2.14, .34]], gl: [[-2.08, 1.02], [-1.86, 1.62], [-1.6, 1.68], [.15, 1.68], [.4, 1.62], [1.1, 1.02]], roof: [[-1.92, 1.62], [-1.66, 1.73], [.18, 1.73], [.42, 1.62]], ax: 1.36, front: 2.2, back: -2.2, hy: .8, ty: .95, top: 1.68 }),
-    shape({ body: [[-1.88, .34], [-1.96, .6], [-1.94, .94], [-1.75, 1.0], [.95, .98], [1.65, .86], [1.94, .7], [2.0, .5], [1.94, .34]], gl: [[-1.84, .92], [-1.6, 1.42], [-1.32, 1.5], [.05, 1.5], [.3, 1.44], [1.1, .92]], roof: [[-1.66, 1.42], [-1.36, 1.54], [.08, 1.54], [.32, 1.44]], ax: 1.24, front: 2.0, back: -1.96, hy: .7, ty: .86, top: 1.5 })];
-  const M = { glass: std(0x0b1118, .06, .65), tyre: std(0x0c0f12, .9), hub: std(0xc4ccd4, .25, .9), trim: std(0x0a0e12, .5, .3), plate: std(0xf4f6f8, .5), head: new T.MeshBasicMaterial({ color: 0xfff3cf, toneMapped: false }), shade: new T.MeshBasicMaterial({ map: soft, color: 0, transparent: true, opacity: .75, depthWrite: false }) };
-  const makeCar = (color, type = 0) => { const S = SHAPES[type], g = new T.Group(), body = std(color, .24, .45, { envMapIntensity: 1.35 }), tail = new T.MeshBasicMaterial({ color: 0x8a1c1c, toneMapped: false });
+    shape({ body: [[-1.88, .34], [-1.96, .6], [-1.94, .94], [-1.75, 1.0], [.95, .98], [1.65, .86], [1.94, .7], [2.0, .5], [1.94, .34]], gl: [[-1.84, .92], [-1.6, 1.42], [-1.32, 1.5], [.05, 1.5], [.3, 1.44], [1.1, .92]], roof: [[-1.66, 1.42], [-1.36, 1.54], [.08, 1.54], [.32, 1.44]], ax: 1.24, front: 2.0, back: -1.96, hy: .7, ty: .86, top: 1.5 }),
+    shape({ body: [[-2.14, .34], [-2.2, .6], [-2.2, 1.1], [-2.1, 1.18], [1.55, 1.14], [2.02, 1.0], [2.18, .78], [2.2, .55], [2.14, .34]], gl: [[-2.12, 1.1], [-2.06, 1.84], [-1.86, 1.92], [.95, 1.92], [1.16, 1.84], [1.82, 1.08]], roof: [[-2.1, 1.84], [-1.9, 1.98], [.98, 1.98], [1.18, 1.84]], ax: 1.42, front: 2.2, back: -2.2, hy: .82, ty: 1.0, top: 1.92 }),
+    shape({ body: [[-2.14, .34], [-2.2, .6], [-2.2, 1.0], [-2.1, 1.06], [1.0, 1.06], [1.85, .98], [2.14, .84], [2.2, .56], [2.14, .34]], gl: [[-.86, 1.0], [-.74, 1.6], [-.5, 1.68], [.22, 1.68], [.46, 1.6], [1.12, 1.0]], roof: [[-.8, 1.6], [-.54, 1.73], [.25, 1.73], [.48, 1.6]], ax: 1.4, front: 2.2, back: -2.2, hy: .8, ty: .88, top: 1.68 }),
+    shape({ body: [[-2.08, .34], [-2.18, .62], [-2.1, .98], [-1.8, 1.04], [1.1, .98], [1.85, .82], [2.12, .64], [2.18, .48], [2.12, .34]], gl: [[-2.0, .96], [-1.35, 1.46], [-1.0, 1.55], [-.1, 1.55], [.25, 1.46], [1.35, .9]], roof: [[-1.3, 1.47], [-1.02, 1.57], [-.98, 1.57], [-1.2, 1.47]], ax: 1.4, front: 2.18, back: -2.16, hy: .72, ty: .92, top: 1.55 })];
+  const TYPE = { sedan: 0, suv: 1, hatch: 2, van: 3, pickup: 4, ev: 5, taxi: 0 };
+    const M = { glass: std(0x0b1118, .06, .65), tyre: std(0x0c0f12, .9), hub: std(0xc4ccd4, .25, .9), trim: std(0x0a0e12, .5, .3), plate: std(0xf4f6f8, .5), head: new T.MeshBasicMaterial({ color: 0xfff3cf, toneMapped: false }), shade: new T.MeshBasicMaterial({ map: soft, color: 0, transparent: true, opacity: .75, depthWrite: false }) };
+  // 車牌：車頭車尾各一面
+  const number = (g, S, text) => { const t = paint(256, 96, (c, w, h) => { c.fillStyle = "#f7f9fa"; c.beginPath(); c.roundRect(0, 0, w, h, 14); c.fill(); c.strokeStyle = "#1b2229"; c.lineWidth = 5; c.beginPath(); c.roundRect(5, 5, w - 10, h - 10, 10); c.stroke(); let px = 58; do c.font = `800 ${px--}px ${FONT}`; while (c.measureText(text).width > w - 28); c.fillStyle = "#10161d"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, w / 2, h / 2 + 4); });
+    const m = new T.MeshBasicMaterial({ map: t, toneMapped: false }); for (const s of [1, -1]) { const p = add(new T.PlaneGeometry(.62, .23), m, s > 0 ? S.front + .06 : -S.front - .07, s > 0 ? .5 : .62, 0, g); p.rotation.y = s * Math.PI / 2; } };
+  const lampTex = paint(128, 48, (c, w, h) => { c.fillStyle = "#ffd84a"; c.fillRect(0, 0, w, h); c.fillStyle = "#1b2229"; c.font = `800 32px ${FONT}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TAXI", w / 2, h / 2 + 2); });
+  const makeCar = (color, type = "sedan", plate = "") => { const S = SHAPES[TYPE[type] ?? 0], g = new T.Group(), body = std(color, .24, .45, { envMapIntensity: 1.35 }), tail = new T.MeshBasicMaterial({ color: 0x8a1c1c, toneMapped: false });
     const shade = add(new T.PlaneGeometry(6, 3.1), M.shade, 0, .03, 0, g); shade.rotation.x = -Math.PI / 2; shade.renderOrder = 1;      // 車底的影子，看起來才是停在地上
     add(S.body, body, 0, 0, 0, g, true); add(S.glass, M.glass, 0, 0, 0, g, true); add(S.paint, body, 0, 0, 0, g); add(S.trim, M.trim, 0, 0, 0, g); add(S.plates, M.plate, 0, 0, 0, g); add(S.wheels, M.tyre, 0, 0, 0, g); add(S.hubs, M.hub, 0, 0, 0, g); add(S.head, M.head, 0, 0, 0, g); add(S.tail, tail, 0, 0, 0, g);
-    const beam = add(new T.PlaneGeometry(6, 3.4), glow(0xffeeb8, 0, soft), S.front + 2.2, .05, 0, g); beam.rotation.x = -Math.PI / 2; g.userData = { tail: tail.color, beam: beam.material }; return g; };
+    const beam = add(new T.PlaneGeometry(6, 3.4), glow(0xffeeb8, 0, soft), S.front + 2.2, .05, 0, g); beam.rotation.x = -Math.PI / 2;
+    if (plate) number(g, S, plate);
+    if (type === "taxi") { const m = add(new T.BoxGeometry(.2, .2, .56), new T.MeshBasicMaterial({ map: lampTex, toneMapped: false }), -.45, 1.6, 0, g); m.castShadow = true; }
+    if (type === "pickup") { const bed = add(new T.BoxGeometry(1.14, .04, 1.46), M.tyre, -1.5, 1.1, 0, g); bed.receiveShadow = true; }
+    g.userData = { tail: tail.color, beam: beam.material }; return g; };
 
   // 進場路線：沿車道直走 → 轉彎 → 開進車位。s 是走了幾公尺
   const pathOf = i => { const x = bx(i), sg = side(i), a = x - R + FAR, b = R * Math.PI / 2, c = ROW - R; return { tangent: a, end: a + b + c, x, sg }; };
@@ -159,7 +171,9 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
   const rt = new T.Group(); rt.visible = false; scene.add(rt);
   const ribbon = add(new T.BufferGeometry(), glow(0xffc21a, 1, chev, { side: T.DoubleSide }), 0, .17, 0, rt), bed = add(ribbon.geometry, glow(0xf5b700, .22, null, { side: T.DoubleSide }), 0, .16, 0, rt);
   const pillar = add(new T.CylinderGeometry(.95, .95, 5, 32, 1, true), glow(0xf5b700, .5, fade, { side: T.DoubleSide }), 0, 2.6, 0, rt); pillar.scale.y = -1;
-  const ghost = makeCar(0xf5b700); ghost.traverse(o => { if (o.isMesh && o.material === M.shade) o.visible = false; else if (o.isMesh) { o.castShadow = false; if (o.material.blending !== T.AdditiveBlending) o.material = glow(0xffb52e, .15); } }); rt.add(ghost);
+  let ghost = null, ghostT = "";
+  const setGhost = type => { if (type === ghostT) return; const old = ghost; ghostT = type; ghost = makeCar(0xf5b700, type); if (old) { ghost.position.copy(old.position); ghost.rotation.copy(old.rotation); ghost.visible = old.visible; rt.remove(old); }
+  ghost.traverse(o => { if (o.isMesh && o.material === M.shade) o.visible = false; else if (o.isMesh) { o.castShadow = false; if (o.material.blending !== T.AdditiveBlending) o.material = glow(0xffb52e, .15); } }); rt.add(ghost); }; setGhost("sedan");
   let route = null, pin = null, mineTag = null;
   const strip = P => { const n = 60, s0 = FAR - 6.2, pos = [], uv = [], idx = []; for (let j = 0; j <= n; j++) { const s = s0 + (P.end - .4 - s0) * j / n, p = pose(P, s), nx = Math.sin(p.a) * .42, nz = Math.cos(p.a) * .42; pos.push(p.x - nx, 0, p.z - nz, p.x + nx, 0, p.z + nz); uv.push(s * .8, 0, s * .8, 1); if (j < n) { const a = j * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
@@ -214,7 +228,12 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
   // 白天的太陽跟著真實時間走：早上從左邊、傍晚從右邊，低的時候偏金色
   const noonC = new T.Color(0xfff4e4), goldC = new T.Color(0xff8a35), skyC = new T.Color(0xdcebff), duskC = new T.Color(0xffd9c2);
   function daylight(h) { const u = clamp((h - 6) / 12, .04, .96), low = Math.pow(Math.abs(u - .5) * 2, 3); sun.position.set((u - .5) * 26, 18 - low * 10, 9); sun.color.copy(noonC).lerp(goldC, low); sun.intensity = 2.4 + low * 2; scene.environmentIntensity = .5 - low * .2; hemi.color.copy(skyC).lerp(duskC, low); }
-  let first = true, mineK = null, gateTimer = [0, 0], queue = 0;
+  // 車主設定過的車：換成他的車種、顏色和車牌；正在開進來也能換，不會中斷
+  const BASE = ["sedan", "suv", "hatch", "suv", "hatch", "sedan", "suv", "sedan"];
+  function dress(b, look) { const key = look ? `${look.type}/${look.color}/${look.plate || ""}` : ""; if (!b.car || b.lookK === key) return false;
+    const old = b.car, c = look ? makeCar(look.color, look.type, look.plate) : makeCar(CAR[b.i], BASE[b.i]); c.position.copy(old.position); c.rotation.copy(old.rotation); c.visible = old.visible; c.userData.beam.opacity = old.userData.beam.opacity;
+    old.traverse(o => { if (o.material && (o.material.map && o.geometry.type === "PlaneGeometry" && o.material.map !== soft)) { o.material.map.dispose(); o.material.dispose(); } }); scene.remove(old); scene.add(c); b.car = c; b.lookK = key; gl.shadowMap.needsUpdate = true; return true; }
+  let first = true, mineK = null, mineX = "", gateTimer = [0, 0], queue = 0;
   function update(st) {
     let changed = first;
     const night = st.night; if (night !== scene.userData.night) { scene.userData.night = night; changed = true; gl.shadowMap.needsUpdate = true;
@@ -223,13 +242,14 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
     st.spots.forEach((n, i) => { const b = bays[i]; if (b.s === n.s) return; const was = b.s; b.s = n.s; changed = true;
       b.want.set(COL[n.s]); b.mark.geometry = MARK[n.s === "myheld" ? "held" : n.s] || MARK.free; b.cones.visible = n.s === "off"; gl.shadowMap.needsUpdate = true;
       const calm = still || first || was === "wait" || was == null;
-      if (n.s === "taken") { if (!b.car) { b.car = makeCar(CAR[i], [0, 1, 2, 1, 2, 0, 1, 0][i]); scene.add(b.car); } b.car.visible = true;
+      if (n.s === "taken") { if (!b.car) { b.car = makeCar(CAR[i], BASE[i]); b.lookK = ""; scene.add(b.car); } b.car.visible = true;
         if (calm) { b.anim = null; b.at = PATH[i].end; place(b.car, pose(PATH[i], b.at)); b.sink = 1; }
         else { b.anim = { kind: "in", t: -queue * 1.1, from: 0, dur: 3.4 }; b.at = 0; queue++; place(b.car, pose(PATH[i], 0)); } }
       else if (b.car && b.car.visible) { if (calm || was !== "taken") { b.car.visible = false; b.anim = null; b.sink = 0; } else { b.anim = { kind: "out", t: -queue * 1.1, from: b.at, dur: 1.9 }; queue++; } } });
+    st.spots.forEach((n, i) => { if (n.s === "taken" && dress(bays[i], n.look)) changed = true; }); setGhost(st.ride || "sedan");
     st.spots.forEach((n, i) => { if (weigh(bays[i], n.w, n.warn)) changed = true; });
-    const mk = (st.spots.find(n => n.mine) || {}).k || null, mt = tr("我的車");
-    if (mk !== mineK) { mineK = mk; changed = true; drop(mineTag); mineTag = null; if (mk) { mineTag = tag(mt, "#1F2933", "#FFD34D", 56); mineTag.scale.multiplyScalar(.72); const i = keys.indexOf(mk); mineTag.position.set(bx(i), 1.9, -side(i) * ROW); scene.add(mineTag); } }
+    const mk = (st.spots.find(n => n.mine) || {}).k || null, mt = st.mineText || tr("我的車");
+    if (mk !== mineK || mt !== mineX) { mineK = mk; mineX = mt; changed = true; drop(mineTag); mineTag = null; if (mk) { mineTag = tag(mt, "#1F2933", "#FFD34D", 56); mineTag.scale.multiplyScalar(.72); const i = keys.indexOf(mk); mineTag.position.set(bx(i), 1.9, -side(i) * ROW); scene.add(mineTag); } }
     if (first && !st.spots.some(n => n.s === "wait")) first = false;
     setRoute(st.route, st.pin);
     if (changed) wake();
@@ -307,12 +327,19 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
 
   // 著色器在背景編好再上場，換成立體畫面時才不會頓一下
   const ready = gl.compileAsync ? Promise.race([gl.compileAsync(scene, cam).catch(() => {}), new Promise(f => setTimeout(f, 4000))]) : Promise.resolve();
-  const api = { update, wake, canvas, ready, roof(on) { shedW = on ? 1 : 0; fit(); wake(); },
+  // 「我的車」設定畫面用的預覽圖：借用同一個 WebGL，畫完馬上還回去
+  function portrait(look, out) {
+    const s = new T.Scene(), c = new T.PerspectiveCamera(26, out.width / out.height, .5, 50), car = makeCar(look.color, look.type, look.plate), l = new T.DirectionalLight(0xffffff, 2.2); l.position.set(4, 8, 6);
+    s.environment = scene.environment; s.environmentIntensity = .9; car.rotation.y = -.62; s.add(car, l, new T.HemisphereLight(0xffffff, 0x8894a0, .8)); c.position.set(0, 3.1, 10.4); c.lookAt(0, .72, 0);
+    const exp = gl.toneMappingExposure, sh = gl.shadowMap.enabled; gl.toneMappingExposure = 1.05; gl.shadowMap.enabled = false; gl.setPixelRatio(1); gl.setSize(out.width, out.height, false); gl.render(s, c);
+    const g = out.getContext("2d"); g.clearRect(0, 0, out.width, out.height); g.drawImage(canvas, 0, 0); gl.toneMappingExposure = exp; gl.shadowMap.enabled = sh; size(); gl.render(scene, cam);
+  }
+  const api = { update, wake, canvas, ready, portrait, roof(on) { shedW = on ? 1 : 0; fit(); wake(); },
     aim: k => { if (!tour) aim(k || (route && route.k)); }, hover: k => { hover = k ? keys.indexOf(k) : null; wake(3000); },
     reset() { user = false; Object.assign(want, HOME); aim(route && route.k); onView(false); },
     rect(k) { const b = bays[keys.indexOf(k)], r = canvas.getBoundingClientRect(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const x of [-1.3, 1.3]) for (const z of [-2.6, 2.9]) { b.g.localToWorld(cv.set(x, .1, z)).project(cam); const X = r.left + (cv.x + 1) / 2 * r.width, Y = r.top + (1 - cv.y) / 2 * r.height; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } return new DOMRect(x0, y0, x1 - x0, y1 - y0); },
     // 測試用：自己推進時間、看目前狀態
-    weights: () => bays.map(b => b.wTag ? b.wKey : ""), step(sec, fps = 30) { cancelAnimationFrame(raf); raf = 0; for (let n = Math.round(sec * fps); n > 0; n--) step(1 / fps); }, running: () => !!raf, info: () => ({ roof: shedU, view: { ...V }, cars: bays.map(b => !!(b.car && b.car.visible)), moving: bays.filter(b => b.anim).map(b => b.k), route: route && route.k, tour: !!tour, calls: gl.info.render.calls, tris: gl.info.render.triangles }),
+    weights: () => bays.map(b => b.wTag ? b.wKey : ""), step(sec, fps = 30) { cancelAnimationFrame(raf); raf = 0; for (let n = Math.round(sec * fps); n > 0; n--) step(1 / fps); }, running: () => !!raf, looks: () => bays.map(b => b.car && b.car.visible ? b.lookK : null), info: () => ({ roof: shedU, view: { ...V }, cars: bays.map(b => !!(b.car && b.car.visible)), moving: bays.filter(b => b.anim).map(b => b.k), route: route && route.k, tour: !!tour, calls: gl.info.render.calls, tris: gl.info.render.triangles }),
     dispose() { cancelAnimationFrame(raf); raf = 0; seen = false; ro.disconnect(); io.disconnect(); canvas.remove(); gl.dispose(); } };
   return api;
 }
