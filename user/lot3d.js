@@ -186,7 +186,8 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
       const a = HOME.az * Math.PI / 180, r = (x0 + x1) / 2 * m * .1 * cam.aspect, u = ((y0 + y1) / 2 - b / 2) * m * .12; MID.x += r * Math.cos(a) - u * Math.sin(a); MID.z -= r * Math.sin(a) + u * Math.cos(a); }
     dist = hi; if (!distS || first) { distS = dist; midS.copy(MID); }
   }
-  function aim(k) { if (!k) { want.x = want.z = 0; if (!user) Object.assign(want, HOME); } else { const i = keys.indexOf(k); const go = route && route.k === k; want.x = bx(i) * (go ? .2 : .5); want.z = -side(i) * ROW * (go ? .22 : .45); if (!user) want.zoom = go ? 1 : .8; }      // 導引時整條路線和牌子都要看得到 wake(); }
+  // 導引時整條路線和牌子都要看得到，所以不拉近
+  function aim(k) { if (!k) { want.x = want.z = 0; if (!user) Object.assign(want, HOME); } else { const i = keys.indexOf(k); const go = route && route.k === k; want.x = bx(i) * (go ? .2 : .5); want.z = -side(i) * ROW * (go ? .22 : .45); if (!user) want.zoom = go ? 1 : .8; } wake(); }
   const moved = () => { const m = Math.abs(want.az - HOME.az) > 1 || Math.abs(want.el - HOME.el) > 1 || Math.abs(want.zoom - HOME.zoom) > .02; onView(user && m); };
   function look(dt, t) {
     const f = still ? 1 : 1 - Math.exp(-dt * 7), sway = show && !user && !still ? Math.sin(t * .16) * 16 : 0;
