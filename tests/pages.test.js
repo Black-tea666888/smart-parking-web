@@ -308,6 +308,16 @@ test("user: with the sensor offline the buttons still fit and the advice is care
     assert.ok(await p.evaluate(() => document.querySelector("#quick").getBoundingClientRect().bottom <= document.querySelector(".dock .in").getBoundingClientRect().top), `${size.width}x${size.height}`);
   });
 });
+test("user: the toolbar tucks away behind a labelled tab, and help says where things went", () => page({ size: { width: 393, height: 760 }, storage: { sp_list: null } }, async p => {
+  await text(p, "#pickId", "I2"); const y = q => p.evaluate(q => document.querySelector(q).getBoundingClientRect().top, q), H = 760, seen = async q => { await p.waitForTimeout(450); return await y(q) < H; };
+  assert.equal(await p.evaluate(() => document.querySelector("#listBox").open), false); await text(p, "#listH", "4 空"); assert.ok(await seen(".dock")); assert.ok(!await seen("#dockTab"));
+  await p.mouse.move(100, 700); await p.mouse.wheel(0, 200); assert.ok(!await seen(".dock"), "tucked"); assert.ok(await seen("#dockTab")); assert.ok(await p.evaluate(() => document.querySelector(".dock").inert));
+  await text(p, "#dockTab", "提醒・我的車・分享"); await p.click("#dockTab"); assert.ok(await seen(".dock")); await p.click("#bAlert");
+  await p.click("#listH"); assert.ok(await p.locator('#list [data-k="indoor1"]').isVisible()); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
+  await p.click("#bHelp"); assert.ok(await p.locator("#help").isVisible()); await text(p, "#help", "點畫面底部的「工具」"); await p.goBack(); await p.waitForFunction(() => !document.querySelector("#help").open);
+  await p.click("#pick"); assert.ok(!await seen(".dock"), "out of the way while guiding"); await p.click("#endGuide"); assert.ok(await seen(".dock"));
+  await p.reload(); await text(p, "#pickId", "I2"); assert.ok(await p.evaluate(() => document.querySelector("#listBox").open), "remembered");
+}));
 test("user: choosing near the entrance changes the suggestion and is remembered", () => page({}, async p => {
   await text(p, "#pickId", "I2"); await p.click("#qPref"); await text(p, "#pickId", "O1"); await text(p, "#pickSub", "右手邊第 1 格"); await p.reload(); await text(p, "#pickId", "O1");
 }));
@@ -333,6 +343,9 @@ test("3D: tapping a spot opens it, dragging turns the view, reset puts it back",
   const [x, y] = await spot(p, "outdoor1"); await p.mouse.click(x, y); await text(p, "#sId", "O1"); await p.keyboard.press("Escape"); await run(2);
   await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 120, y, { steps: 4 }); await p.mouse.up(); const v = (await run(1.5)).view; assert.ok(Math.abs(v.az + 7) > 20, `turned ${v.az}`); assert.equal(await p.evaluate(() => document.querySelector("#sheet").classList.contains("show")), false);
   await p.click("#resetView"); assert.ok(Math.abs((await run(3)).view.zoom - 1) < .02); assert.ok(await p.locator("#resetView").isHidden());
+}));
+test("3D: the roof is out of the way until asked for", () => page3({}, async (p, run) => {
+  assert.equal((await run(3)).roof, 0); await text(p, "#bRoof", "雨棚已收起"); await p.click("#bRoof"); assert.equal((await run(3)).roof, 1); assert.equal(await p.getAttribute("#bRoof", "aria-pressed"), "true"); await p.click("#bRoof"); assert.equal((await run(3)).roof, 0);
 }));
 test("3D: guiding plays the drive once, then shows the whole lot", () => page3({}, async (p, run) => {
   await p.click("#pick"); let i = await run(1); assert.equal(i.route, "indoor2"); assert.ok(i.tour); i = await run(5); assert.ok(!i.tour); assert.equal(i.route, "indoor2");

@@ -8,7 +8,7 @@ const PITCH = 2.7, ROW = 5.9, R = 2.6, FAR = 13;      // 公尺：車位間距�
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const FONT = '"Inter","Noto Sans TC",system-ui,-apple-system,"PingFang TC",sans-serif';
 
-export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onFail, show = false, force = false }) {
+export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onFail, show = false, force = false, foot = 0 }) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = document.createElement("canvas"); canvas.className = "gl3"; canvas.setAttribute("aria-hidden", "true");
   // 只有軟體模擬、沒有顯示晶片的裝置會很卡，直接不用
@@ -64,12 +64,14 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
   for (const x of [-5.6, 5.6]) for (const z of [-8.9, -3.35]) frame.push(box(.14, 3.1, .14, x, 1.55, z));
   for (const z of [-8.9, -3.35]) frame.push(box(11.4, .14, .18, 0, 3.1, z));
   for (const x of [-5.6, -2.8, 0, 2.8, 5.6]) frame.push(box(.1, .1, 5.6, x, 3.12, -6.12));
-  add(T.mergeGeometries(frame), steel, 0, 0, 0, scene, true);
-  const roof = add(new T.BoxGeometry(11.3, .05, 5.5), std(0x9fd8ff, .08, .1, { transparent: true, opacity: .13, depthWrite: false }), 0, 3.2, -6.12);
-  add(new T.BoxGeometry(11.2, .05, .05), lamp, 0, 3.0, -3.3);
+  // 雨棚會擋到後排的車，所以平常往上升起並淡掉，只留牌子和地上的虛線框；要看時再放下來
+  const shed = new T.Group(), shedM = std(0xaab6c2, .3, .85, { transparent: true }), shedL = lamp.clone(); scene.add(shed); shedL.transparent = true;
+  const shedF = add(T.mergeGeometries(frame), shedM, 0, 0, 0, shed, true);
+  const roof = add(new T.BoxGeometry(11.3, .05, 5.5), std(0x9fd8ff, .08, .1, { transparent: true, opacity: .13, depthWrite: false }), 0, 3.2, -6.12, shed);
+  add(new T.BoxGeometry(11.2, .05, .05), shedL, 0, 3.0, -3.3, shed); let shedU = 1, shedW = 1;
   const sign = (text, w, x, y, z) => { const t = paint(256, 80, (g, a, b) => { g.fillStyle = "#0f161d"; g.beginPath(); g.roundRect(0, 0, a, b, 18); g.fill(); g.font = `700 44px ${FONT}`; let px = 44; while (g.measureText(text).width > a - 24) g.font = `700 ${--px}px ${FONT}`; g.fillStyle = "#ffd34d"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, a / 2, b / 2 + 2); });
     return add(new T.PlaneGeometry(w, w * 80 / 256), new T.MeshBasicMaterial({ map: t, transparent: true, side: T.DoubleSide, toneMapped: false }), x, y, z); };
-  sign(tr("雨棚"), 2.6, 0, 3.62, -8.8);
+  const shedS = sign(tr("雨棚"), 2.6, 0, 3.62, -8.8);
   const stripe = paint(256, 16, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#f4f6f8" : "#e0483f"; g.fillRect(i * w / 8, 0, w / 8, h); } });
   const gates = [-1, 1].map(s => { const g = new T.Group(); g.position.set(s * 6.05, 0, s < 0 ? 2.05 : -2.05); scene.add(g);
     add(new T.RoundedBoxGeometry(.42, 1.15, .42, 2, .08), std(0xf5b700, .4, .2), 0, .57, 0, g, true);
@@ -176,20 +178,21 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
   // ── 鏡頭：拖曳轉動、雙指或 Ctrl＋滾輪縮放，放手後順順停下 ──
   const HOME = { az: 0, el: 52, zoom: 1 }, V = { az: 0, el: 52, zoom: 1, x: 0, z: 0 }, want = { ...V }; let dist = 40, tour = null, hoverX = 0, hoverY = 0, user = false;
   const cv = new T.Vector3(), dirOf = (az, el, o = new T.Vector3()) => o.set(Math.sin(az * Math.PI / 180) * Math.cos(el * Math.PI / 180), Math.sin(el * Math.PI / 180), Math.cos(az * Math.PI / 180) * Math.cos(el * Math.PI / 180));
-  const MID = new T.Vector3(0, .3, .8), corners = []; for (const x of [-6.1, 6.1]) for (const [y, z] of [[0, -8.9], [3.3, -8.9], [-.7, 11.4], [1.6, 10.4]]) corners.push(new T.Vector3(x, y, z));
+  const MID = new T.Vector3(0, .3, .8), midS = new T.Vector3(0, .3, .8), corners = []; let distS = 0; for (const x of [-6.1, 6.1]) for (const [y, z] of [[0, -8.9], [3.3, -8.9], [-.7, 11.4], [1.6, 10.4]]) corners.push(new T.Vector3(x, y, z));
   function fit() {      // 整個停車場剛好放進畫面，並放在正中間
-    const d = dirOf(HOME.az, HOME.el); let lo = 10, hi = 160; MID.set(0, .3, .8);
+    const d = dirOf(HOME.az, HOME.el); let lo = 10, hi = 160, b = canvas.clientHeight ? foot * 2 / canvas.clientHeight : 0; MID.set(0, .3, .8); corners.forEach(c => { if (c.z < -8) c.y = c.y > 0 ? shedW ? 3.3 : 1.2 : 0; });      // foot：底下留給小標籤的高度
     for (let n = 0; n < 48; n++) { const m = (lo + hi) / 2; cam.position.copy(MID).addScaledVector(d, m); cam.lookAt(MID); cam.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; corners.forEach(c => { cv.copy(c).project(cam); x0 = Math.min(x0, cv.x); x1 = Math.max(x1, cv.x); y0 = Math.min(y0, cv.y); y1 = Math.max(y1, cv.y); });
-      if (n < 26) { if (x1 - x0 < 1.9 && y1 - y0 < 1.86) hi = m; else lo = m; }
-      const a = HOME.az * Math.PI / 180, r = (x0 + x1) / 2 * m * .1 * cam.aspect, u = (y0 + y1) / 2 * m * .12; MID.x += r * Math.cos(a) - u * Math.sin(a); MID.z -= r * Math.sin(a) + u * Math.cos(a); }
-    dist = hi;
+      if (n < 26) { if (x1 - x0 < 1.9 && y1 - y0 < 1.86 - b) hi = m; else lo = m; }
+      const a = HOME.az * Math.PI / 180, r = (x0 + x1) / 2 * m * .1 * cam.aspect, u = ((y0 + y1) / 2 - b / 2) * m * .12; MID.x += r * Math.cos(a) - u * Math.sin(a); MID.z -= r * Math.sin(a) + u * Math.cos(a); }
+    dist = hi; if (!distS || first) { distS = dist; midS.copy(MID); }
   }
-  function aim(k) { if (!k) { want.x = want.z = 0; if (!user) Object.assign(want, HOME); } else { const i = keys.indexOf(k); want.x = bx(i) * .5; want.z = -side(i) * ROW * .45; if (!user) want.zoom = .8; } wake(); }
+  function aim(k) { if (!k) { want.x = want.z = 0; if (!user) Object.assign(want, HOME); } else { const i = keys.indexOf(k); const go = route && route.k === k; want.x = bx(i) * (go ? .2 : .5); want.z = -side(i) * ROW * (go ? .22 : .45); if (!user) want.zoom = go ? 1 : .8; }      // 導引時整條路線和牌子都要看得到 wake(); }
   const moved = () => { const m = Math.abs(want.az - HOME.az) > 1 || Math.abs(want.el - HOME.el) > 1 || Math.abs(want.zoom - HOME.zoom) > .02; onView(user && m); };
   function look(dt, t) {
     const f = still ? 1 : 1 - Math.exp(-dt * 7), sway = show && !user && !still ? Math.sin(t * .16) * 16 : 0;
     for (const n of ["az", "el", "zoom", "x", "z"]) V[n] += (want[n] + (n === "az" ? sway + hoverX * 5 : n === "el" ? hoverY * -3 : 0) - V[n]) * f;
-    const look = new T.Vector3(MID.x + V.x, MID.y, MID.z + V.z), pos = look.clone().addScaledVector(dirOf(V.az, V.el), dist * V.zoom * (1 + intro * .5));
+    distS += (dist - distS) * f; midS.lerp(MID, f);
+    const look = new T.Vector3(midS.x + V.x, midS.y, midS.z + V.z), pos = look.clone().addScaledVector(dirOf(V.az, V.el), distS * V.zoom * (1 + intro * .5));
     if (tour) { tour.t += dt;      // 用駕駛的視角先開一遍，再拉回全景
       const { P } = tour, u = clamp(tour.t / 3.4, 0, 1), s = 5 + (P.end - 6.5) * (u * u * (3 - 2 * u)), p = pose(P, s), q = pose(P, Math.min(P.end + 3, s + 5));
       const inn = ease(clamp(tour.t / .9, 0, 1)), out = ease(clamp((tour.t - 3.5) / 1.3, 0, 1)), w = inn * (1 - out), hx = Math.cos(p.a), hz = -Math.sin(p.a);
@@ -233,7 +236,7 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
 
   // ── 每一格畫面 ──
   let intro = still ? 0 : 1, t = 0, last = 0, raf = 0, until = 0, seen = true, slow = 0, frames = 0, ratio = Math.min(devicePixelRatio || 1, 2), hover = null;
-  const busy = () => intro > 0 || tour || upAt || tickT >= 0 || bays.some(b => b.anim || b.ringT >= 0);
+  const busy = () => intro > 0 || shedU !== shedW || tour || upAt || tickT >= 0 || bays.some(b => b.anim || b.ringT >= 0);
   // 動一下之後保持活著一陣子，沒事就完全停下來，不耗電
   function wake(ms = 9000) { if (still) ms = 60; until = Math.max(until, performance.now() + ms); if (!raf && seen) { last = 0; raf = requestAnimationFrame(loop); } }
   function step(dt) {
@@ -256,6 +259,7 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
       if (b.wTag) { const car = b.car && b.car.visible, h = car && !a ? 1.75 : .75; b.wTag.position.set(car && a ? b.car.position.x : bx(b.i), (b.wTag.position.y || h) + (h - (b.wTag.position.y || h)) * (still ? 1 : .15), -side(b.i) * ROW); b.wTag.visible = !a && !(tickT >= 0 && tick.position.x === bx(b.i) && Math.sign(tick.position.z) === -side(b.i)); }
       if (b.ringT >= 0) { b.ringT += dt; const u = b.ringT / 1.1; b.ring.scale.setScalar(.6 + u * 2.6); b.ring.material.color.copy(b.color); b.ring.material.opacity = Math.max(0, .8 * (1 - u)); if (u >= 1) { b.ringT = -1; b.ring.material.opacity = 0; } }
     }
+    if (shedU !== shedW) { shedU = still || Math.abs(shedW - shedU) < .01 ? shedW : shedU + (shedW - shedU) * (1 - Math.exp(-dt * 5)); shed.position.y = (1 - shedU) * 2.6; shedM.opacity = shedL.opacity = shedU; roof.material.opacity = .13 * shedU; shed.visible = shedU > .02; shedS.position.y = .75 + 2.87 * shedU; shedF.castShadow = shedU > .5; gl.shadowMap.needsUpdate = true; }
     laneLights(dt, cars || !!route, !!route, route ? route.P.x - R * .4 : 9, t);
     if (tour ? tour.t < 2.4 : route && ghost.visible && ghost.position.x < -3.6) gates[0].want = 1;
     gates.forEach((g, j) => { g.open += (g.want - g.open) * (still ? 1 : 1 - Math.exp(-dt * 5)); g.arm.rotation.z = g.open * 1.3; });
@@ -302,12 +306,12 @@ export function createLot(stage, { keys, label, tr = s => s, onPick, onView, onF
 
   // 著色器在背景編好再上場，換成立體畫面時才不會頓一下
   const ready = gl.compileAsync ? Promise.race([gl.compileAsync(scene, cam).catch(() => {}), new Promise(f => setTimeout(f, 4000))]) : Promise.resolve();
-  const api = { update, wake, canvas, ready,
+  const api = { update, wake, canvas, ready, roof(on) { shedW = on ? 1 : 0; fit(); wake(); },
     aim: k => { if (!tour) aim(k || (route && route.k)); }, hover: k => { hover = k ? keys.indexOf(k) : null; wake(3000); },
     reset() { user = false; Object.assign(want, HOME); aim(route && route.k); onView(false); },
     rect(k) { const b = bays[keys.indexOf(k)], r = canvas.getBoundingClientRect(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const x of [-1.3, 1.3]) for (const z of [-2.6, 2.9]) { b.g.localToWorld(cv.set(x, .1, z)).project(cam); const X = r.left + (cv.x + 1) / 2 * r.width, Y = r.top + (1 - cv.y) / 2 * r.height; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } return new DOMRect(x0, y0, x1 - x0, y1 - y0); },
     // 測試用：自己推進時間、看目前狀態
-    weights: () => bays.map(b => b.wTag ? b.wKey : ""), step(sec, fps = 30) { cancelAnimationFrame(raf); raf = 0; for (let n = Math.round(sec * fps); n > 0; n--) step(1 / fps); }, running: () => !!raf, info: () => ({ view: { ...V }, cars: bays.map(b => !!(b.car && b.car.visible)), moving: bays.filter(b => b.anim).map(b => b.k), route: route && route.k, tour: !!tour, calls: gl.info.render.calls, tris: gl.info.render.triangles }),
+    weights: () => bays.map(b => b.wTag ? b.wKey : ""), step(sec, fps = 30) { cancelAnimationFrame(raf); raf = 0; for (let n = Math.round(sec * fps); n > 0; n--) step(1 / fps); }, running: () => !!raf, info: () => ({ roof: shedU, view: { ...V }, cars: bays.map(b => !!(b.car && b.car.visible)), moving: bays.filter(b => b.anim).map(b => b.k), route: route && route.k, tour: !!tour, calls: gl.info.render.calls, tris: gl.info.render.triangles }),
     dispose() { cancelAnimationFrame(raf); raf = 0; seen = false; ro.disconnect(); io.disconnect(); canvas.remove(); gl.dispose(); } };
   return api;
 }

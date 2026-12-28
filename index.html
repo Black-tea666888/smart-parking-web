@@ -2770,7 +2770,7 @@ function openMap3() {
   import('./user/lot3d.js').then(async m => {
     M3 = m.createLot(box, { keys: ALL, label, tr: s => window.SP_TR ? SP_TR(s) : s, force, onPick: k => manageSpot(k), onView() {}, onFail() { M3 = null; showMap3(); } });
     if (!M3) return;
-    feedMap3(); await M3.ready; if (force) window.__lot3d = M3; showMap3();
+    M3.roof(false); feedMap3(); await M3.ready; if (force) window.__lot3d = M3; showMap3();
   }).catch(e => { M3 = null; showMap3(); console.info('3D', e); });
 }
 document.querySelector('.floor-plan').addEventListener('focusin', e => { const b = e.target.closest('.fp-spot'); if (M3 && b) M3.hover(b.dataset.key); });
