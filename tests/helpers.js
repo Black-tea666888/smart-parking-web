@@ -40,7 +40,7 @@ async function open(browser, base, o = {}) {
   if (!o.gl) await ctx.route(base + "/user/lot3d.js", r => r.abort());   // 3D 場景另外測；其他測試走 CSS 版，也等於測了載不到時的退路
   await ctx.route(base + "/tests/fake-firebase.js", async r => { const x = await r.fetch(); await r.fulfill({ response: x, headers: { ...x.headers(), "access-control-allow-origin": "*" } }); });
   await page.addInitScript(({ storage, init, seed, lang }) => {
-    try { if (!sessionStorage.__set) { sessionStorage.__set = 1; localStorage.setItem("sp_intro", "1"); if (lang) localStorage.setItem("sp-lang", lang); for (const k in storage) localStorage.setItem(k, storage[k]); } } catch {}
+    try { if (!sessionStorage.__set) { sessionStorage.__set = 1; localStorage.setItem("sp_intro", "1"); if (lang) localStorage.setItem("sp-lang", lang); localStorage.setItem("sp_list", "true"); for (const k in storage) if (storage[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, storage[k]); } } catch {}
     window.__seed = seed; Object.assign(window, init);
   }, { storage: o.storage || {}, init: o.init || {}, seed: o.seed || seed(), lang: o.lang });
   await page.goto(base + (o.path || "/user/")); page.sdk = sdk;
