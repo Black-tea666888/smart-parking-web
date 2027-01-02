@@ -2107,7 +2107,7 @@ const CARS = window.SP_CARS || null;
 function carOf(k) { const e = S.lastEv && S.lastEv[k], r = S.cars[k]; return CARS && S.loaded && CARS.fits(r, S.occupied[k] && !S.disabled[k], e && e.occ ? e.ts : 0, Date.now() + srvSkew) ? r : null; }
 const carText = r => `${r.plate ? r.plate + ' ' : ''}${CARS.name(r)}`;
 function renderCars() {
-  document.querySelectorAll('[data-car]').forEach(el => { const r = carOf(el.dataset.car), h = r ? `${r.plate ? `<b class="platetag">${esc(r.plate)}</b>` : ''}<span>${esc(CARS.name(r))}</span>` : '';
+  document.querySelectorAll('[data-car]').forEach(el => { const r = carOf(el.dataset.car), h = r ? `${r.plate ? `<b class="platetag">${escHtml(r.plate)}</b>` : ''}<span>${escHtml(CARS.name(r))}</span>` : '';
     if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } });
 }
 // 車開走後把車號從資料庫刪掉，不留紀錄

@@ -26,6 +26,7 @@ window.SP_CARS = (function () {
       return null;
     },
     // 紀錄還算不算這台車：車位要有車，而且紀錄不能比這次停入早太多
-    fits: function (r, occupied, arrived, now) { return !!(r && !r.off && T[r.type] && occupied && now - r.ts < 7 * 864e5 && (!arrived || r.ts >= arrived - 10 * 60000)); }
+    // 有到達記錄：紀錄要在這次停入前後 10 分鐘內，否則是上一輛車的；沒有到達記錄：只信 24 小時內的紀錄
+    fits: function (r, occupied, arrived, now) { if (!r || r.off || !T[r.type] || !occupied || now - r.ts > 864e5) return false; return arrived ? r.ts >= arrived - 10 * 60000 : true; }
   };
 })();

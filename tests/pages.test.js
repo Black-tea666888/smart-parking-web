@@ -372,3 +372,54 @@ test("3D: the admin map opens the change dialog, and can go back to flat", () =>
 test("3D: morning, evening and night light all draw without errors", async () => {
   for (const q of ["&day=6.5", "&day=17.5", "&night"]) await page3({ path: "/user/?gl" + q }, async (p, run) => { await put(p, "parking/indoor2", "1"); const i = await run(5); assert.ok(i.cars[1]); assert.ok(i.calls > 20); });
 });
+test("user: my car — a plate is checked, saved, and shown on the row", () => page({}, async p => {
+  await text(p, "#free", "4"); await p.click("#rideRow"); await p.waitForSelector("#ride[open]");
+  await p.fill("#rideIn", "eab1234"); await p.press("#rideIn", "Enter"); await text(p, "#rideHint", "電動車");
+  assert.equal(await p.inputValue("#rideIn"), "EAB-1234");
+  assert.equal(await p.getAttribute('#rideTypes [data-v="ev"]', "aria-checked"), "true");
+  await p.click("#rideSave"); await p.waitForSelector("#ride", { state: "hidden" });
+  assert.deepEqual(JSON.parse(await p.evaluate(() => localStorage.getItem("sp_ride"))).plate, "EAB-1234");
+  await text(p, "#rideP", "EAB-1234");
+}));
+test("user: my car — a bad plate is refused and nothing is saved", () => page({}, async p => {
+  await text(p, "#free", "4"); await p.click("#rideRow"); await p.waitForSelector("#ride[open]");
+  await p.fill("#rideIn", "AB"); await p.press("#rideIn", "Enter"); await p.click("#rideSave");
+  await text(p, "#rideHint", "車號格式不對"); assert.equal(await p.evaluate(() => localStorage.getItem("sp_ride")), null);
+  assert.ok(await p.evaluate(() => document.getElementById("ride").open));
+}));
+test("user: parking writes the car: plate only to cars/, type and color to looks/", () => page({ storage: { sp_ride: '{"plate":"ABC-1234","type":"van","color":"blue","share":true}' } }, async p => {
+  await text(p, "#free", "4"); await p.click('#list [data-k="indoor1"]'); await p.click("#sPark");
+  await p.waitForTimeout(400);
+  const c = await db(p, "cars/indoor1"), l = await db(p, "looks/indoor1");
+  assert.equal(c && c.plate, "ABC-1234"); assert.equal(c && c.type, "van"); assert.ok(c.by && c.by.length >= 16, "secret id");
+  assert.equal(l && l.type, "van"); assert.equal(l && l.color, "blue"); assert.equal(l && l.plate, undefined, "no plate in the public copy");
+}));
+test("user: leaving clears the car (off flag, no plate kept)", () => page({ storage: { sp_ride: '{"plate":"ABC-1234","type":"van","color":"blue","share":true}' } }, async p => {
+  await text(p, "#free", "4"); await p.click('#list [data-k="indoor1"]'); await p.click("#sPark");
+  await p.waitForSelector("#mine:not([hidden])"); await p.click("#mineClear"); await p.waitForTimeout(300);
+  const c = await db(p, "cars/indoor1"); assert.equal(c && c.off, true); assert.equal(c && c.plate, undefined);
+}));
+test("admin: a parked car shows its plate and type on the spot card", () => page({ ...admin }, async p => {
+  await ready(p); await put(p, "cars/indoor1", { plate: "ABC-1234", type: "van", color: "blue", by: "x".repeat(20), ts: Date.now() });
+  await text(p, '[data-car="indoor1"]', "ABC-1234"); await text(p, '[data-car="indoor1"]', "藍色廂型車");
+}));
+test("admin: a car no longer in the lot is not shown", () => page({ ...admin, seed: { ...seed(), cars: { indoor1: { plate: "ABC-1234", type: "van", color: "blue", by: "x".repeat(20), ts: Date.now() - 3600000 * 30 } } } }, async p => {
+  await ready(p); await p.waitForTimeout(300);
+  assert.equal(await p.getAttribute('[data-car="indoor1"]', "hidden"), "", "hidden for a car that left long ago");
+}));
+test("user: 3D lot draws every car type with a plate, and the preview follows the choice", () => page({ path: "/user/?gl", gl: 1, size: { width: 390, height: 844 }, storage: { sp_ride: '{"plate":"ABC-1234","type":"van","color":"blue","share":true}' } }, async p => {
+  await text(p, "#free", "4"); await p.waitForFunction(() => window.__lot3d, null, { timeout: 30000 });
+  await p.click("#rideRow"); await p.waitForSelector("#ride[open]");
+  for (const t of ["taxi", "pickup", "ev", "suv", "hatch", "sedan", "van"]) { await p.click(`#rideTypes [data-v="${t}"]`); }
+  await p.fill("#rideIn", "EAM-2468"); await p.press("#rideIn", "Enter"); await text(p, "#rideHint", "計程車");
+  assert.equal(await p.getAttribute('#rideTypes [data-v="van"]', "aria-checked"), "true", "a type the driver chose is kept over the plate guess");
+  await p.click("#rideSave"); await p.waitForSelector("#ride", { state: "hidden" }); await p.waitForTimeout(400);
+}));
+test("user: 3D lot shows a parked car as its public type and color", () => page({ path: "/user/?gl", gl: 1, size: { width: 390, height: 844 } }, async p => {
+  await text(p, "#free", "4"); await p.waitForFunction(() => window.__lot3d, null, { timeout: 30000 });
+  await put(p, "parking/indoor2", "1"); await put(p, "looks/indoor2", { type: "taxi", color: "yellow", ts: Date.now() });
+  await p.waitForTimeout(500); await p.evaluate(() => __lot3d.step(1, 10));
+  const looks = await p.evaluate(() => __lot3d.looks()); assert.match(looks[1] || "", /^taxi\//, "indoor2 is drawn as the taxi");
+  await put(p, "looks/indoor2", { type: "taxi", color: "yellow", ts: Date.now() - 3600000 * 30 });
+  await p.waitForTimeout(500); await p.evaluate(() => __lot3d.step(1, 10)); assert.ok(!(await p.evaluate(() => __lot3d.looks()))[1], "an old record is not used");
+}));
