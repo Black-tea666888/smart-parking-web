@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>雲端載重智慧車位偵測</title>
 <meta name="description" content="即時查看每一格車位是否有車，看路線、保留車位、找回自己的車。">
+<link rel="canonical" href="https://smart-parking-8df51.web.app/user/">
 <meta property="og:title" content="雲端載重智慧車位偵測">
 <meta property="og:description" content="即時查看空位，開車前先看有沒有位子。">
 <meta property="og:type" content="website">
@@ -494,7 +495,8 @@
   .setwrap{position:relative}
   .setmenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:236px;padding:6px;border-radius:16px;background:var(--surface);border:1px solid var(--hair);box-shadow:0 14px 40px rgba(0,0,0,.22)}
   .setmenu button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;padding:0 12px;border-radius:11px;font-size:15px;text-align:left}
-  .setmenu button:hover{background:var(--hair)}
+  .setmenu a{display:flex;align-items:center;min-height:46px;padding:0 12px;border-radius:11px;font-size:15px;color:inherit;text-decoration:none}
+  .setmenu button:hover,.setmenu a:hover{background:var(--hair)}
   .setmenu b{font-weight:600;color:var(--muted)} .setmenu button:hover b{color:var(--text)}
   .more{margin-top:22px;border-top:1px solid var(--hair)}
   .more:not(:has(> div:not([hidden]))){display:none}
@@ -599,7 +601,7 @@
   <div class="top">
     <div class="mark" aria-hidden="true">P</div>
     <h1><span class="t-long">雲端載重智慧車位偵測</span><span class="t-short">智慧車位</span></h1>
-    <button class="iconbtn" type="button" data-lang></button><div class="setwrap"><button class="iconbtn set" id="bSet" type="button" aria-label="設定" aria-expanded="false" aria-controls="setMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><div class="setmenu" id="setMenu" hidden><button id="bRide" type="button"><span>我的車</span><b id="bRideV"></b></button><button id="b3d" type="button"><span>停車場畫面</span><b id="b3dV"></b></button><button id="bMode" type="button"><span>外觀</span><b id="bModeV"></b></button><button id="bBig" type="button" aria-pressed="false"><span>文字大小</span><b id="bBigV">標準</b></button><button class="showonly" id="bSound" type="button" aria-pressed="false"><span>音效</span><b id="bSoundV">關</b></button></div></div>
+    <button class="iconbtn" type="button" data-lang></button><div class="setwrap"><button class="iconbtn set" id="bSet" type="button" aria-label="設定" aria-expanded="false" aria-controls="setMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><div class="setmenu" id="setMenu" hidden><button id="bRide" type="button"><span>我的車</span><b id="bRideV"></b></button><button id="b3d" type="button"><span>停車場畫面</span><b id="b3dV"></b></button><button id="bMode" type="button"><span>外觀</span><b id="bModeV"></b></button><button id="bBig" type="button" aria-pressed="false"><span>文字大小</span><b id="bBigV">標準</b></button><button class="showonly" id="bSound" type="button" aria-pressed="false"><span>音效</span><b id="bSoundV">關</b></button><a href="https://black-tea666888.github.io/nick-lixiang/#projects" target="_blank" rel="noopener">作者的其他作品</a></div></div>
     <div class="live" id="live"><i></i><span id="liveText">連線中</span></div>
     <button class="installbtn" id="installBtn" hidden>安裝</button>
     <span class="clock showonly" id="clock"></span><button class="fsbtn showonly" id="fsBtn" hidden>全螢幕</button>
